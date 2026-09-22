@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>upgradeTo(Leviathan) — user-base control panel</title>
+<style>
+  :root {
+    --bg:#060606; --panel:rgba(18,18,18,.95); --line:rgba(255,255,255,.10); --text:#f3f3f3; --muted:rgba(255,255,255,.62);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;background:radial-gradient(circle at 50% 22%, #111 0%, #070707 56%, #000 100%);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden}
+  body{display:grid;grid-template-columns:minmax(320px,420px) 1fr}
+  aside{background:var(--panel);border-right:1px solid var(--line);padding:18px 18px 22px;overflow:auto}
+  main{position:relative;display:grid;place-items:center;overflow:hidden}
+  h1{margin:0 0 6px;font-size:18px;font-weight:650;letter-spacing:.02em}
+  .subtitle{color:var(--muted);font-size:12px;line-height:1.55;margin-bottom:18px}
+  .group{margin-bottom:18px;padding:14px 14px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02)}
+  .group h2{margin:0 0 12px;font-size:13px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.78)}
+  label.row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin-bottom:10px;font-size:13px}
+  label.row span.value{color:rgba(255,255,255,.8);font-variant-numeric:tabular-nums}
+  input[type=range], select{width:100%}
+  input[type=range]{accent-color:#e8e8e8}
+  .buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  button, select{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;cursor:pointer}
+  button:hover, select:hover{background:rgba(255,255,255,.09)}
+  .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+  .stat{border:1px solid var(--line);border-radius:10px;padding:10px;background:rgba(255,255,255,.03)}
+  .stat .k{color:rgba(255,255,255,.58);font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+  .stat .v{font-size:21px;font-variant-numeric:tabular-nums}
+  .check{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:13px;color:rgba(255,255,255,.84)}
+  .map{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:10px}
+  .cell{aspect-ratio:1;border-radius:3px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.04);transition:background 160ms linear}
+  .cell.active{background:rgba(255,255,255,.70)} .cell.partial{background:rgba(255,255,255,.35)}
+  .note{color:rgba(255,255,255,.58);font-size:12px;line-height:1.5}
+  .screen-wrap{position:relative;width:min(96vw,1700px);height:min(96vh,1080px);display:grid;place-items:center;padding:22px}
+  pre{margin:0;white-space:pre;line-height:1;letter-spacing:0;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:clamp(2.7px,.45vw,8px);color:#f4f4f4;user-select:none;text-shadow:0 0 8px rgba(255,255,255,.06),0 0 16px rgba(255,255,255,.03)}
+  .caption{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);color:rgba(255,255,255,.34);font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+  @media (max-width:980px){body{grid-template-columns:1fr;grid-template-rows:auto 1fr} aside{border-right:none;border-bottom:1px solid var(--line);max-height:42vh} .screen-wrap{width:100vw;height:58vh} }
+</style>
+</head>
+<body>
+<aside>
+  <h1>upgradeTo(Leviathan)</h1>
+  <div class="subtitle">提示してもらった最終形をベースにした 10×10 Citizen 実験ビューです。初期状態は疎な星、実行済みの領域だけがこの Leviathan へ自然に遷移します。</div>
+  <div class="group">
+    <h2>Execution</h2>
+    <label class="row"><span>Executed Citizens</span><span class="value" id="countValue">0 / 100</span></label>
+    <input id="countSlider" type="range" min="0" max="100" step="1" value="0" />
+    <div class="buttons">
+      <button id="playBtn">▶ Play</button>
+      <button id="resetBtn">Reset</button>
+      <button id="fullBtn">Complete</button>
+      <button id="randomizeBtn">Randomize Order</button>
+    </div>
+    <label class="row" style="margin-top:12px;"><span>Playback Speed</span><span class="value" id="speedValue">0.9</span></label>
+    <input id="speedSlider" type="range" min="0.1" max="3" step="0.1" value="0.9" />
+    <label class="row" style="margin-top:12px;"><span>Order</span><span class="value"></span></label>
+    <select id="orderSelect"><option value="random">Random</option><option value="center">Center-out</option><option value="row">Top-left → Bottom-right</option><option value="spiral">Spiral</option></select>
+  </div>
+  <div class="group">
+    <h2>Appearance</h2>
+    <div class="note">Star Density 0.12 / Transition Softness 1.00 / Twinkle ON / Future-body bias ON</div>
+    <input id="densitySlider" type="hidden" value="0.12" />
+    <input id="softnessSlider" type="hidden" value="1.00" />
+    <input id="twinkleToggle" type="checkbox" checked hidden>
+    <input id="latentToggle" type="checkbox" checked hidden>
+    <input id="gridToggle" type="checkbox" checked hidden>
+  </div>
+  <div class="group">
+    <h2>Status</h2>
+    <div class="stats"><div class="stat"><div class="k">Executed</div><div class="v" id="executedStat">0</div></div><div class="stat"><div class="k">Remaining</div><div class="v" id="remainingStat">100</div></div></div>
+    <div id="miniMap" class="map"></div>
+  </div>
+  <div class="note">0人のときはかなり疎な星だけ。100人に近づくほど、同じ疎密感を保ちながら文字が身体へと組み上がっていきます。← → キーで 1 ステップ、Space で再生/停止。</div>
+</aside>
+<main>
+  <div class="screen-wrap"><pre id="screen"></pre><div class="caption">10 × 10 citizen sectors / user supplied final form</div></div>
+</main>
+<script>
+const baseArt = String.raw`-----------+++-+--.-----.. . -----...  .                                         .-...  .....----------------------------------------+++++++
+-----.-+++++++++----.---.   .....     ..                                                ........-----------------------------+++++++++++++++
+----...-----++++++----...    ..      ..                                                  ....-...-----------+.---------------+----++++++++++
+----.  --+++++-+-------.      .      -                            .-..                     ..-..---+--.--+- ..     .-------++++++--+++++++++
+---.  .------++-------.             -.                                                      .  .------+...   .--.     -----++++---+++++++++-
+----.  .....---+--.-..             -.                             ..                            .-------.--+++.-++-.  ..-------++++++++++++-
+-----. .-..   ----.......         .-                        ----+-+.  ..--..                    ..----  ++--..-.--++.   .----++++++++++++++-
+----------.   .----.......        .                      -+++#+--..     ..-++-.                 ....-#----       - .-+   .-+++++++++-+----.-
+-++++------.   .------......     -.                       ++++++-...    ...-+-                  ....-#-..+     -   ---+  .-++++++++----..---
+--+++++--...   ...-------...    --                         #++++-       ..-++                       -#...   . -+-- . -#.. -+++++------.-----
+--------------..   --------..  --                          -###--.       .-+                         ++ .+ -+-++-. .-+#- .--+++----....-----
+---------+-----..       ...   .+-  .                      -++###+++  +#+-++-..                       -++.   -++-.   . +.-+--------.-.----++-
+--..-------------.       .    +-  ...                    .+++#-.  -       -++-                        .++++-..-.+.--.-  ++------------++++--
+-------+----------...        --  ..... ..                ++####- .+-.    -##-..                        .+#++++.-++-+#-  .-------------+++++-
+-------+++---------...      .+-  -....                   +#####+--++-   .-+##++                       .    -++---.-+##.  ----------+++++++-+
+.------------+----...       --  ......                  +####++--+--..-...-#++-                           ...........+.  ---------++++++--++
+...-+++++++++-----.  .     -.       ...                .-++#++++--    .--.-##-..                          .........-#-.---.---------++++++++
+---++++++--+----.......   --.                          -#####++-- .--  ..-+##+++.                       . ... .....-##+.  .+--------++++++++
++++--++++++++-----....   .-.                          -++#####++-..+-. .-++##+-+-                    ..............-+#--   -------++--+++---
+---++++++++++------....  +.                         -+###++++##++-+##-.-+-.-++++-+.                  ...--....--....-##-.----------++--+++--
+-----++++++---------....--.  ...                 .++++++--+++++##+++#++--... ...-++-                        .......---##+. +--------+++++++-
+-----+++++++-------....-+.  ......            .---.--.-.---. --.--.-.... .. .-.  .-. ..                 ...   ..------+#+- .-------++++++---
+-------+-+-------..--.-+.   ......         .++-+++.....-+-.- .-   . .        .  ..--...  .-        ......-.......-------+-  .------------+--
+------------....------+-.  --......      ---.-.--  -...  ..-.... .      -. .-..       ......        ....---..-...---....+#. ----.----------.
+------..      .--------.  .--....       -+#+.+---. .--. .-  .   -.  ....   .   .-...   .   ..--          ...-----........+.  -----------....
+------....... ..---.-+    ----.         ++++-----  -+---  ..  .                 .  -----....--..        ...-......----...-+. .----++++------
+---.. ..-----.. ....+..  .--...       .++-.-   +-. -+++- -+----.  ..  ..   .-   ....   ...   . ..    ......--..........--.       --+--------
+  .-----------.....--.   .......      ++-----  --..#+--  -+  .-   --.  .   .-   . -+---++#- .-...-.        ...........-+###.. .  -----------
+-------------.-...--     ... .      --+. -+--  .+--+++-..-+.      .     ..  .     .-- -+++-. ..   .--.   ..... ......-++###.      .---------
+-------------.....+ .  ..           -...-+. ...+++#+++--+--   -- .-.  ..  .-.  ...------+-+.  -+.  .--.         .. ..-+-+###-     -----+++++
+..-....-----.....-..   ...        -++-+.  . . --++#+++++--..+-   .-.  -..  --. ..   -+#++- .+-..  ..                -+##+##++-  . ------++++
+--------........-..    ..         +#+-+-  -....++###+--+++-  --       -- .++-.  .- .+++##+.-+-.--    ..  -. ....-..+++######+++---+----+----
+--------.--++-..-.   .         -- --.  . ----..+###+-+++++---.     +--....---.  -. .++###++++. ..-  .-  .    - ..--+#-++#+####--#+---+-++---
+......--.----+##+-...        -+++.   .-+. .--.-+###+.-++++..++-..-  ..    --.--  ...-+##+##++++--+.----   ..   --..-+-+#######. ------------
+...---... .-++-   -#++++  -.-- .-.   . ..-+---++.+#-..+++-  .-...-. .    .-  .   ----+##+..+#--+.--  .... .  .--+-.++#+###+..+.  -----------
+........  -+++-.- .+ .. ++-.......-.   .-...++-. ++--.-++---. .-.    -   --.    ----.-##+  .+++-+++.-++--+. .+.+--.+-+##++-..-+  -----------
+..-....  .#+++-.  -##+-. ...  -.  .-.+. -+--+.  -+##++-+-....--..     .-.    .. .-.---++#+.  .+++#+..++--+++++++##-++++#+. ...+. ...--.-----
+.......  +#++.   +++++  .  .   .. ++++..--+.   -+##+-+++++  -++--   -+-+--+.  -+-..---+++++.---++#++++++++---++-++++##++.    .--     .......
+..       +#+- .++++##+  - ..      ..-+-+-      +#+-.-+++++- .+#+-   .++--+-      -#+-. -++++--++.-++#+++++++++++++.+++        .+. .... ......
+         -###+--+#+##+.--- . -+---.-+++-+-..  ++------...+++..++.    -.-++-    ---------+--+--+#-+-+#-.+----+++++++#+-         +- ..---.-...
+ ..       .#+-#######+--+  ++ ++...++++.--++.--.  +--++-  ---..+. ...+.  .-.   ..++-..-+-   .-.----++###-      -+++.          .-+  --------.
+          -+ - .+-+++#-.-..+--#++#+--#++-            ... ..--. -+-.--.     .++.     ..  ......      --++++-                 ....+- .........
+        .#-  .      ++-+++++--.++#+++#++. -...       .  ..---  -      .-   --   ...   -.    . .   ... .-++-.                    ++ .......  
+         ++-+.          .     ++#+#+++-+.            --     -++-.  .-##+   -.   -+++  .-..--            -#++-                   .+-..  .....
+          .                   +++##++-+-.  -          .+--  .--+-   ...    --.. .--- .+#+                ---- ..       ....  .   +- -.......
+                             +++++#+-++- .           ..-++-  .    .-.       . --.. .-+-   -.  .           +--+++-                .+.-       
+                          -. ++##+-++++++-.    .-.   .  -#+-.--.++-+.  ..  --..  .-+++-.--+-----    -+    .++#+-+                 +-..      
+                         -#+-+++-++#++-++---    +  .-. .+##+--    --..    .+-...-+-+#- .  .-..--    ++   - .+#++-                 ++.-      
+                         #+##-+++##+-++++-..    -. .+    +##-......---    .-.----+##-.-+.-.....  .  --   .  -+++-                 .+--      
+                        .#+##-+#+###+--#----.+-..   -  .--+##++...   .-  -+++--+###-..-+-.---- .-        .--+#+++                  ++--     
+                        +####++###++++-#- --.-.         --+###+---..   . .-+.  .+#+---++- .-+-   -++.-  -. -.+---    --            -+--     
+                 .+.    ####++++##+#-.  +-    -   --    ---++##++-...+---...--.--++++++--.-+--.  -      -+ -.-+-++-  ++             +--     
+                .##+   -+++++#+###++++-.--  .    .---.  --.-###++-..++-..-+##+--+++##+----++-.-+-.    -      -+-+--.-++.            -+-.    
+                .#++.+ +#++######++#+-.+#+.  +-..--+-   .----##++--.-##++++##-.-+###+--.  .++-.+#.   -.       .+++-++++-.-           +-+    
+                #####+###########+-++----+-      -++-   -. .-+#++----##++++++---+###--++..-+--+  --  --.   . ..-++-+++-+#+.          ++-    
+              +.#########++#+###++-.#++..++-     .+-..  --. ---##++++##++++#+--++##+-.-+..++--+- .-...--   .-.--+++-..--++-          -+--   
+             -##++##+###++++++#####-+-   +-    .-.-. --. .   --+++#++#+..+####++#++. --....---    .-++#-   .+.--+#+++--+++-+          ++-   
+             ###+#######++-+++###+++++-+-+##+-.--    .++--.  .-  +#++-+#######++#+-.  -+-    -+.-+.-- --   .-----++-++--+++++         ++-.  
+ ..        +##+#######.-----+####+-##+-.-##+-....-         ..-+..+####++++#+-+++++---.    ..-#+..++-  -.  .. -+--+++--+---+++.        .+--  
+          -#######+#++.----++###++-#+-..-. ++. ---. -+.    .----.-+#++##+..-+++#++-.-+#++---... .+-.    ...    --+----.--++#++-+-.     ++-. 
+         .###+######+###+++--++#++##+++-. .++.      -+.      .--. .+++#+----+##+++-..+#+-.   .+.---..-.. .-    .--#+++-.---+++-----.   ++-- 
+     .+#########+##++##+++++++##+#+-++-.   +-- ..    .----.   -..---+++++##+###++---.-+--+-..  -##+. .++-.  .   .-+--.... .----.----.-.-+-- 
+.+++######++##########++#++++##+#+---.++.  . ..++-     -. .++. .+++--+####+++++++++-.-++-+-+-  .++--  -++..--   --.###++++-++#+++-.--..-++--
++####++####+++#+###+++++#++##+#+++-+##+-++---.  -      .   -+. .--++--+#####+++++++--++-+------.----. .+- -+.  .---##++--+-++-++++----+.++--
+++##+++++++++++###+++++##++##++#++-###+--+++-++..  . ..-. .-+--- .--+++-+###+++++++--++-+--+-..+#+---..   ++. -..-.-.+++-++---++++-----.-+--
++##+++##+++##++#+##+++##++++++-+++#-.-------                -  +++-  .+++#+++++###+--++-++---  -#+-  .   ..             .++-.-++++.-+-+++-+-
+++++###++++#++++++++++++----..-+#--+---+++++-----.            .-+-.  .+#+++++++###++++-.-+++++-+-   ..         --+---.....-+---++--.--++-+-+
++++++++-++++-++++-+++++++++#+++---+---###+++--+++---.     .   .-. ---. -+++-.-+++++##---.--++-+-----. ..  --.  ---..---.-..++..-+---..++----
+-++++++++-.-+-+++-++++++++++#+---.-++++##++++++-.---.      ..  .-.  ..  ------+++-++..-+--. ..---..----.  .  .    .  ..  -.+++-....--.#+...-
+..---+-...----+---++++++-++++--+-+#+++#++#+++++-.-.. .--.         ..    .+++-------  .++--.--++-.++.--..  --++++--        ..----...  .##....
+ ...   . .. ...  .+++++++-+..-+-....+++--++++++++---.....  .---..          ..-++-   ..   .--+-..      . .-+-++----+++--.      ...    ###+   
+           .+  +   ..-    .---.----..-+++..--+-.--+---. .---...-..    .... ..  .--.  ..... . ..    .---+++---+----+-+----           .####   
+         -+++--+                    ..-. ..-..   ...   ......                   ..               .--..----..-......-.......          +###   
+    .-+#####++++++-                                                                                .       .      .                  ++#+   
++##+++###+++++.-+++++--........-....                                                                                            -+##-++##+##
++++++###+-++------.-++--++++--....   .....-------......                                                           +           - -+##########
+---++++.......   ...--...-++++-........-----...........      .                       ....    ---.    ... ....     #.          +-++########+#
+---.---+++++--.--...- ..-+----+++++-+-.       .  . ----+---------.           .---......--..-++++++-....--....   .+##..-----++#####++--+##++#
+..-.++--....-.-+---+-.     -.. ..  .....-.+. .-        .....--.-...              -++++-++-..-++------+++-------.-+#########++++##++++#######
+##-+##+..+......+.     ..-+..+--..+---..------..-#+..... .----.-               .-----+----+-++-+--+. -- --+----. +++++++##+#####++##########
+######+..#...-#-#-...+-++#+++#.-+---.-+---+--++++#+++++++####+---+++++  -+-  -+-.-++++++++-++++++-+++++++#++++--+++####+++##+##+++++########
+#######+##++-+###+++#+#+++###+.+##+######+####+###########++++---++--    -    +   .+++++-+--+++++-+++--.----..-#########++-+++++++######+###
+#######++++++####+#+-+#++####+.#+----+---+#+#+++#++++++###++###-..                 ..------------------...-+#-+########+#####+++------++++++
+########+-+#######-+-+####+##+++++++++-++####+####+++++#########+-.-+-                     -..-........ .-+##############+++----+++++++#####
+######+###########+#+-++-.-#+-.-++. -#+...  .+#++###+-+##+++++#++#+--+-               -+     --..-.---+  .+##++++-+###++++###+#++++#########
+###########+++#++#++####################+-#+-------++-++##+++++-..                  .+###  .+##++#+##+#######+++##+--++++##+++++############
++++###############--########################+++-+-.   .-----..-.                 .  .+##++++#########+#++###+####++++###+#++++++++##########
++###################################################-   .-+-...                 .+++################++++########+######+###+#++#############
+########+++################++++++######++++##+####++++#########+..    -. .#-  -#######+++++++++++###########+++++++#########################
+##+#############################################+##################################++#####++#################++++###########################
+############################################################################################################################################
+############################################################################################################################################
++################################################+++##+###+#+######+###+#++####++##++#+#+###################################################
+############################################################################################################################################
++###########################################################################################################################################`;
+const lines = baseArt.split('\n');
+const height = lines.length;
+const width = Math.max(...lines.map(line => line.length));
+const target = lines.map(line => line.padEnd(width, ' '));
+const totalSectors = 100, sectorCols = 10, sectorRows = 10;
+const sectorW = width / sectorCols, sectorH = height / sectorRows;
+const screen = document.getElementById('screen');
+const countSlider = document.getElementById('countSlider');
+const speedSlider = document.getElementById('speedSlider');
+const densitySlider = document.getElementById('densitySlider');
+const softnessSlider = document.getElementById('softnessSlider');
+const orderSelect = document.getElementById('orderSelect');
+const gridToggle = document.getElementById('gridToggle');
+const twinkleToggle = document.getElementById('twinkleToggle');
+const latentToggle = document.getElementById('latentToggle');
+const countValue = document.getElementById('countValue');
+const speedValue = document.getElementById('speedValue');
+const densityValue = document.getElementById('densityValue');
+const softnessValue = document.getElementById('softnessValue');
+const executedStat = document.getElementById('executedStat');
+const remainingStat = document.getElementById('remainingStat');
+const playBtn = document.getElementById('playBtn');
+const resetBtn = document.getElementById('resetBtn');
+const fullBtn = document.getElementById('fullBtn');
+const randomizeBtn = document.getElementById('randomizeBtn');
+const miniMap = document.getElementById('miniMap');
+let playing = false, desiredCount = 0, speed = parseFloat(speedSlider.value), softness = 1.00, starDensity = 0.12, orderMode = orderSelect.value;
+let reveal = new Float32Array(totalSectors).fill(0);
+let sectorOrder = [], sectorRank = new Int16Array(totalSectors), starSeed = [];
+function randHash(x,y,z=0){const s=Math.sin(x*12.9898+y*78.233+z*37.719)*43758.5453;return s-Math.floor(s)}
+function getSectorIdByCoord(x,y){const sx=Math.min(sectorCols-1,Math.floor(x/sectorW));const sy=Math.min(sectorRows-1,Math.floor(y/sectorH));return sy*sectorCols+sx}
+function centerOrder(){const items=[];for(let sy=0;sy<sectorRows;sy++)for(let sx=0;sx<sectorCols;sx++){const dx=sx-4.5,dy=sy-4.5;items.push({id:sy*sectorCols+sx,key:Math.hypot(dx,dy)+randHash(sx,sy)*0.03})}return items.sort((a,b)=>a.key-b.key).map(x=>x.id)}
+function rowOrder(){return Array.from({length:totalSectors},(_,i)=>i)}
+function randomOrder(){const arr=rowOrder();for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
+function spiralOrder(){const result=[];let left=0,right=sectorCols-1,top=0,bottom=sectorRows-1;while(left<=right&&top<=bottom){for(let x=left;x<=right;x++)result.push(top*sectorCols+x);top++;for(let y=top;y<=bottom;y++)result.push(y*sectorCols+right);right--;if(top<=bottom){for(let x=right;x>=left;x--)result.push(bottom*sectorCols+x);bottom--}if(left<=right){for(let y=bottom;y>=top;y--)result.push(y*sectorCols+left);left++}}return result}
+function buildOrder(mode){if(mode==='center')return centerOrder();if(mode==='row')return rowOrder();if(mode==='spiral')return spiralOrder();return randomOrder()}
+function rebuildOrder(mode=orderMode){sectorOrder=buildOrder(mode);sectorRank=new Int16Array(totalSectors);sectorOrder.forEach((id,idx)=>sectorRank[id]=idx)}
+function buildStarSeed(){starSeed=new Array(height);for(let y=0;y<height;y++){starSeed[y]=new Array(width);for(let x=0;x<width;x++){const tc=target[y][x];const latent=latentToggle.checked&&tc!==' '?1.7:1.0;const density=Math.min(.45,starDensity*latent);const n=randHash(x+13,y+91,.7);let ch=' ';if(n<density*.64) ch='.'; else if(n<density*.83) ch=':'; else if(n<density*.94) ch='+'; else if(n<density) ch='*'; starSeed[y][x]=ch}}}
+function updateLabels(){countValue.textContent=`${desiredCount} / 100`;speedValue.textContent=speed.toFixed(1);densityValue.textContent=starDensity.toFixed(2);softnessValue.textContent=softness.toFixed(2);executedStat.textContent=String(desiredCount);remainingStat.textContent=String(100-desiredCount)}
+function buildMiniMap(){miniMap.innerHTML='';for(let i=0;i<totalSectors;i++){const d=document.createElement('div');d.className='cell';miniMap.appendChild(d)}}
+function updateMiniMap(){miniMap.style.display=gridToggle.checked?'grid':'none';const cells=miniMap.children;for(let i=0;i<totalSectors;i++){const r=reveal[i];cells[i].classList.toggle('active',r>.96);cells[i].classList.toggle('partial',r>.04&&r<=.96)}}
+function setDesiredCount(v){desiredCount=Math.max(0,Math.min(100,Math.round(v)));countSlider.value=desiredCount;updateLabels()}
+function targetRevealForSector(id){return sectorRank[id]<desiredCount?1:0}
+function morphChar(fromChar,toChar,x,y,t,phase){if(t<=.02) return fromChar; if(t>=.98) return toChar; const n=randHash(x*.91+phase*13,y*1.07+phase*29,1.17); const threshold=t*(.78+softness*.35); if(n<threshold) return toChar; if(toChar===' '){ if(fromChar===' ' && n<threshold+.03) return '.'; return fromChar; } if(fromChar===' '){ if(n<threshold*.7) return '.'; if(n<threshold*.82) return ':'; return ' '; } if('.:+*'.includes(fromChar) && '.:+*'.includes(toChar)){ if(n<threshold*.82) return toChar; return fromChar; } if('.:+*'.includes(fromChar) && toChar!==' '){ if(n<threshold*.48) return fromChar; if(n<threshold*.72) return '.'; if(n<threshold*.86) return '+'; return toChar; } return fromChar; }
+function frame(ts){const time=ts||0;for(let i=0;i<totalSectors;i++){const tr=targetRevealForSector(i);reveal[i]+=(tr-reveal[i])*(0.055+softness*0.07);if(Math.abs(tr-reveal[i])<.001) reveal[i]=tr} const out=new Array(height); for(let y=0;y<height;y++){let row='';for(let x=0;x<width;x++){const id=getSectorIdByCoord(x,y), r=reveal[id], tc=target[y][x]; let sc=starSeed[y][x]; if(twinkleToggle.checked&&sc!==' '){const tw=.5+.5*Math.sin(time*.00145+x*.17+y*.11); if(tw>.975) sc='*'; else if(tw>.9&&sc==='.') sc=':'; } let ch=morphChar(sc,tc,x,y,r,id*.37); if(twinkleToggle.checked&&r>.95&&ch!==' '){const pulse=.5+.5*Math.sin(time*.0018+x*.12+y*.08); if((ch==='#'||ch==='+'||ch==='*')&&pulse>.985) ch='@'; else if((ch==='.'||ch===':')&&pulse>.992) ch='*'; } row+=ch; } out[y]=row } screen.textContent=out.join('\n'); updateMiniMap() }
+let last=0; function animate(ts){ if(playing&&ts-last>180){ if(desiredCount<100){ const inc=speed>1.8?2:1; setDesiredCount(Math.min(100,desiredCount+inc)); } else { playing=false; playBtn.textContent='▶ Play'; } last=ts-Math.random()*90; } frame(ts); requestAnimationFrame(animate); }
+countSlider.addEventListener('input',e=>setDesiredCount(e.target.value));
+speedSlider.addEventListener('input',e=>{speed=parseFloat(e.target.value);updateLabels()});
+densitySlider.addEventListener('input',e=>{starDensity=parseFloat(e.target.value);buildStarSeed();updateLabels()});
+softnessSlider.addEventListener('input',e=>{softness=parseFloat(e.target.value);updateLabels()});
+orderSelect.addEventListener('change',e=>{orderMode=e.target.value;rebuildOrder(orderMode)});
+randomizeBtn.addEventListener('click',()=>{rebuildOrder('random');orderSelect.value='random';orderMode='random'});
+gridToggle.addEventListener('change',()=>updateMiniMap()); latentToggle.addEventListener('change',()=>buildStarSeed());
+playBtn.addEventListener('click',()=>{playing=!playing;playBtn.textContent=playing?'❚❚ Pause':'▶ Play'});
+resetBtn.addEventListener('click',()=>{playing=false;playBtn.textContent='▶ Play';reveal.fill(0);setDesiredCount(0)});
+fullBtn.addEventListener('click',()=>{playing=false;playBtn.textContent='▶ Play';setDesiredCount(100)});
+document.addEventListener('keydown',e=>{ if(e.code==='Space'){e.preventDefault();playBtn.click()} else if(e.key==='ArrowRight') setDesiredCount(desiredCount+1); else if(e.key==='ArrowLeft') setDesiredCount(desiredCount-1); else if(e.key==='Home') setDesiredCount(0); else if(e.key==='End') setDesiredCount(100); });
+rebuildOrder(orderMode); buildStarSeed(); buildMiniMap(); updateLabels(); requestAnimationFrame(animate);
+</script>
+</body>
+</html>

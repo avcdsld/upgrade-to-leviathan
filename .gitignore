@@ -1,0 +1,28 @@
+# Foundry
+out/
+cache/
+broadcast/
+
+# Node
+node_modules/
+
+# Secrets & env
+.env
+.env.*
+!.env.example
+
+# Generated at deploy time (environment-specific)
+frontend/config.js
+deployments/
+
+# Firebase
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+database-debug.log*
+ui-debug.log*
+.firebaserc
+
+# OS / editor
+.DS_Store
+*.swp
