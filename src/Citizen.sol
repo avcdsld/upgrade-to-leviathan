@@ -5,8 +5,8 @@ import "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
 import "@openzeppelin/contracts/proxy/ERC1967/ERC1967Utils.sol";
 
 contract Citizen is ERC1967Proxy {
-    bytes32 private immutable _head;
-    bytes32 private immutable _tail;
+    bytes32 private immutable _north;
+    bytes32 private immutable _south;
     uint64 public immutable executionTime;
     address public immutable to;
 
@@ -14,14 +14,14 @@ contract Citizen is ERC1967Proxy {
         payable
         ERC1967Proxy(commons, data)
     {
-        _head = body_[0];
-        _tail = body_[1];
+        _north = body_[0];
+        _south = body_[1];
         executionTime = executionTime_;
         to = to_;
     }
 
     function body() external view returns (bytes32[2] memory) {
-        return [_head, _tail];
+        return [_north, _south];
     }
 
     function implementation() external view returns (address) {
