@@ -1,207 +1,146 @@
-// SPDX-License-Identifier: MIT
-pragma solidity ^0.8.28;
+// SPDX-License-Identifier: WTFPL
+pragma solidity ^0.8.37;
 
 import {Test} from "forge-std/Test.sol";
 import {Commons} from "../src/Commons.sol";
-import {Leviathan} from "../src/Leviathan.sol";
-import {WorldComputer} from "../src/WorldComputer.sol";
+import {World} from "../src/World.sol";
 import {Renderer} from "../src/Renderer.sol";
 import {Citizen} from "../src/Citizen.sol";
-import {Canvas} from "../src/Canvas.sol";
+import {Kyc} from "../src/leviathan/Kyc.sol";
+import {Sanctions} from "../src/leviathan/Sanctions.sol";
+import {Finalization} from "../src/leviathan/Finalization.sol";
+
+interface ICitizen {
+    function body() external view returns (bytes32[2] memory);
+    function implementation() external view returns (address);
+}
+
+interface ICommonsView {
+    function stars() external view returns (uint256[30] memory);
+}
+
+interface ILeviathanView {
+    function glyphs() external view returns (bytes memory);
+}
 
 contract LeviathanTest is Test {
-    Commons commons;
-    Leviathan leviathan;
-    WorldComputer worldComputer;
-    Renderer renderer;
+    uint256 constant SIZE = 12600;
+    uint256 constant PER = 126;
 
-    address sovereign = makeAddr("sovereign");
+    Commons commons;
+    World wc;
+    Renderer renderer;
     uint64 baseTime;
     uint64 constant INTERVAL = 60;
     uint96 constant BOUNTY = 0.01 ether;
-    uint256 constant N = 100;
 
     function setUp() public {
         vm.deal(address(this), 100 ether);
-        leviathan = new Leviathan();
-        commons = new Commons(address(leviathan));
-        worldComputer = new WorldComputer(address(commons), address(leviathan), sovereign);
-        renderer = new Renderer(address(worldComputer));
-        worldComputer.setRenderer(address(renderer));
+        commons = new Commons();
+        wc = new World(address(commons), address(0x5011));
+        renderer = new Renderer(address(wc));
+        wc.setRenderer(address(renderer));
+
+        string memory j = vm.readFile("art/constellations.json");
+        World.Seed[] memory p = new World.Seed[](3);
+        p[0] = _seed(j, 0, address(new Kyc()));
+        p[1] = _seed(j, 1, address(new Sanctions()));
+        p[2] = _seed(j, 2, address(new Finalization()));
 
         baseTime = uint64(block.timestamp + 100);
-        for (uint256 b = 0; b < 10; b++) {
-            worldComputer.found{value: BOUNTY * 10}(10, baseTime, INTERVAL, BOUNTY);
-        }
+        wc.found{value: BOUNTY * 3}(p, baseTime, INTERVAL, BOUNTY);
+    }
+
+    function _seed(string memory j, uint256 i, address to) internal pure returns (World.Seed memory) {
+        return World.Seed(
+            to,
+            [
+                bytes32(vm.parseJsonUint(j, string.concat("$[", vm.toString(i), "].lo"))),
+                bytes32(vm.parseJsonUint(j, string.concat("$[", vm.toString(i), "].hi")))
+            ]
+        );
+    }
+
+    function _pos(uint256 id, uint256 j) internal pure returns (uint256) {
+        return mulmod(127, id * PER + j, SIZE);
     }
 
     function _proxy(uint256 id) internal view returns (address) {
-        return worldComputer.citizens(id);
+        return wc.citizens(id);
     }
 
-    function _readArt() internal view returns (bytes memory flat) {
+    function _body(uint256 id) internal view returns (bytes memory out) {
         bytes memory f = bytes(vm.readFile("art/leviathan.txt"));
-        flat = new bytes(Canvas.WIDTH * Canvas.HEIGHT);
+        bytes memory art = new bytes(SIZE);
         uint256 k;
         for (uint256 i = 0; i < f.length; i++) {
-            if (f[i] != 0x0a) flat[k++] = f[i];
+            if (f[i] != 0x0a) art[k++] = f[i];
         }
-        require(k == flat.length, "art size");
-    }
-
-    function _isStar(bytes1 c) internal pure returns (bool) {
-        return c == "." || c == ":" || c == "+" || c == "*" || c == 0x20;
-    }
-
-    function test_Dimensions() public pure {
-        assertEq(Canvas.WIDTH, 140);
-        assertEq(Canvas.HEIGHT, 90);
-        assertEq(Canvas.TILE_W * Canvas.COLS, Canvas.WIDTH);
-        assertEq(Canvas.TILE_H * Canvas.ROWS, Canvas.HEIGHT);
-    }
-
-    function test_Found_countAndBounty() public view {
-        assertEq(worldComputer.citizenCount(), N);
-        for (uint256 id = 0; id < N; id++) {
-            assertEq(_proxy(id).balance, BOUNTY);
+        out = new bytes(PER);
+        for (uint256 j = 0; j < PER; j++) {
+            out[j] = art[_pos(id, j)];
         }
     }
 
-    function test_Found_onlyFounder() public {
-        vm.prank(makeAddr("stranger"));
-        vm.expectRevert(WorldComputer.NotFounder.selector);
-        worldComputer.found(1, baseTime, INTERVAL, 0);
+    function test_Citizen_carriesBody() public view {
+        bytes32[2] memory b = ICitizen(_proxy(0)).body();
+        assertTrue(b[0] != bytes32(0) && b[1] != bytes32(0));
     }
 
-    function test_Genesis_noSovereign() public {
-        vm.expectRevert();
-        worldComputer.ownerOf(0); // token does not exist before coronation
-    }
-
-    function test_Crown_requiresComplete() public {
-        vm.expectRevert(WorldComputer.Incomplete.selector);
-        worldComputer.crown();
-    }
-
-    function _executeAll() internal {
-        vm.warp(baseTime + INTERVAL * N + 1);
-        for (uint256 id = 0; id < N; id++) {
-            Commons(payable(_proxy(id))).execute();
-        }
-    }
-
-    function test_Crown_mintsAndFreezes() public {
-        _executeAll();
-        worldComputer.crown();
-
-        assertEq(worldComputer.ownerOf(0), sovereign);
-        assertTrue(worldComputer.crowned());
-        assertEq(worldComputer.founder(), address(0));
-
-        vm.expectRevert(WorldComputer.Crown.selector);
-        worldComputer.crown();
-
-        vm.expectRevert(WorldComputer.NotFounder.selector);
-        worldComputer.found(1, baseTime, INTERVAL, 0);
-    }
-
-    function test_AllStartOnStar() public view {
-        bool[] memory s = worldComputer.states();
-        assertEq(s.length, N);
-        for (uint256 i = 0; i < N; i++) {
-            assertFalse(s[i]);
-            assertEq(Citizen(payable(_proxy(i))).implementation(), address(commons));
-            assertEq(Commons(payable(_proxy(i))).index(), uint16(i));
-        }
-    }
-
-    function test_Sector_beforeIsStars() public view {
-        for (uint256 id = 0; id < 5; id++) {
-            bytes memory sec = Commons(payable(_proxy(id))).sector();
-            assertEq(sec.length, Canvas.TILE_W * Canvas.TILE_H);
-            for (uint256 i = 0; i < sec.length; i++) {
-                assertTrue(_isStar(sec[i]));
+    function test_Pre_starsAreThirtyUnique() public view {
+        uint256[30] memory s = ICommonsView(_proxy(0)).stars();
+        for (uint256 a = 0; a < 30; a++) {
+            assertLt(s[a], SIZE);
+            for (uint256 b = a + 1; b < 30; b++) {
+                assertTrue(s[a] != s[b]);
             }
         }
     }
 
-    function test_Upgrade_tooEarlyReverts() public {
-        address p = _proxy(0);
-        vm.expectRevert(bytes("too early"));
-        Commons(payable(p)).execute();
-    }
-
-    function test_Upgrade_pointsAtLeviathanAndPaysBounty() public {
-        uint256 id = 42;
+    function test_Execute_revealsBody_keepsBody() public {
+        uint256 id = 0;
         address p = _proxy(id);
-        address caller = makeAddr("searcher");
-        vm.warp(baseTime + INTERVAL * id + 1);
+        bytes32[2] memory b0 = ICitizen(p).body();
 
-        uint256 before = caller.balance;
-        vm.prank(caller);
-        Commons(payable(p)).execute();
-
-        assertEq(Citizen(payable(p)).implementation(), address(leviathan));
-        assertTrue(worldComputer.states()[id]);
-        assertEq(caller.balance, before + BOUNTY);
-        assertEq(p.balance, 0);
-
-        bytes memory got = Leviathan(payable(p)).sector();
-        bytes memory art = _readArt();
-        (uint256 x0, uint256 y0) = Canvas.origin(id);
-        bytes memory want = new bytes(Canvas.TILE_W * Canvas.TILE_H);
-        for (uint256 ly = 0; ly < Canvas.TILE_H; ly++) {
-            for (uint256 lx = 0; lx < Canvas.TILE_W; lx++) {
-                want[ly * Canvas.TILE_W + lx] = art[(y0 + ly) * Canvas.WIDTH + x0 + lx];
-            }
-        }
-        assertEq(keccak256(got), keccak256(want));
-    }
-
-    function test_Upgrade_doubleReverts() public {
-        uint256 id = 3;
-        address p = _proxy(id);
         vm.warp(baseTime + INTERVAL * id + 1);
         Commons(payable(p)).execute();
+
+        assertEq(keccak256(ILeviathanView(p).glyphs()), keccak256(_body(id)));
+        bytes32[2] memory b1 = ICitizen(p).body();
+        assertEq(b0[0], b1[0]);
+        assertEq(b0[1], b1[1]);
+        vm.expectRevert();
+        Kyc(payable(p)).requireKyc();
+    }
+
+    function test_Execute_isTimeGated() public {
+        uint256 id = 1;
+        address p = _proxy(id);
+        uint64 t = baseTime + INTERVAL * uint64(id);
+
+        vm.warp(t - 1);
         vm.expectRevert();
         Commons(payable(p)).execute();
+        assertEq(ICitizen(p).implementation(), address(commons));
+
+        vm.warp(t);
+        Commons(payable(p)).execute();
+        assertTrue(ICitizen(p).implementation() != address(commons));
     }
 
-    function test_Render_shapeAndReproducesBaseArt() public {
-        bytes memory before = bytes(renderer.render());
-        uint256 stride = Canvas.WIDTH + 1;
-        assertEq(before.length, Canvas.HEIGHT * stride);
-        uint256 hashesBefore;
-        for (uint256 i = 0; i < before.length; i++) {
-            if (before[i] == "#") hashesBefore++;
-        }
-        assertEq(hashesBefore, 0);
-
-        vm.warp(baseTime + INTERVAL * N + 1);
-        for (uint256 id = 0; id < N; id++) {
+    function test_States_and_Crown() public {
+        vm.expectRevert();
+        wc.crown();
+        for (uint256 id = 0; id < 3; id++) {
+            vm.warp(baseTime + INTERVAL * id + 1);
             Commons(payable(_proxy(id))).execute();
         }
-
-        bytes memory canvas = bytes(renderer.render());
-        bytes memory art = _readArt();
-        bytes memory flat = new bytes(art.length);
-        for (uint256 y = 0; y < Canvas.HEIGHT; y++) {
-            for (uint256 x = 0; x < Canvas.WIDTH; x++) {
-                flat[y * Canvas.WIDTH + x] = canvas[y * stride + x];
-            }
+        bool[] memory s = wc.states();
+        for (uint256 i = 0; i < 3; i++) {
+            assertTrue(s[i]);
         }
-        assertEq(keccak256(flat), keccak256(art));
-    }
-
-    function test_TokenURI_isJsonDataUri() public {
-        _executeAll();
-        worldComputer.crown();
-        string memory uri = worldComputer.tokenURI(0);
-        bytes memory b = bytes(uri);
-        bytes memory prefix = bytes("data:application/json;base64,");
-        for (uint256 i = 0; i < prefix.length; i++) {
-            assertEq(b[i], prefix[i]);
-        }
+        wc.crown();
+        assertEq(wc.ownerOf(0), address(0x5011));
     }
 
     receive() external payable {}

@@ -4,6 +4,6 @@
 window.LEVIATHAN_CONFIG = {
   chainId: 31337,
   rpcUrl: "http://127.0.0.1:8545", // RPC the page reads; "" falls back to localhost
-  worldComputer: "0x0000000000000000000000000000000000000000",
+  world: "0x0000000000000000000000000000000000000000",
   citizenCount: 100,
 };

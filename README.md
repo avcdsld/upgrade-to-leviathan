@@ -36,7 +36,7 @@ Citizen currently delegates to.
 | `Citizen` | One individual. OpenZeppelin `ERC1967Proxy`; implementation + init data via constructor; exposes `implementation()`. Holds `index`, `executionTime`, and its bounty. |
 | `Commons` | Pre-execution logic. `sector()` returns a star field. `execute()` is permissionless after the time, repoints the Citizen to `Leviathan`, and pays the bounty to the caller. |
 | `Leviathan` | Post-execution logic, shared by every executed Citizen. Holds the 140×90 ledger-body and returns this index's sector. No further upgrade path. |
-| `WorldComputer` | The whole. Founds the Citizens (`found`), reads their pointers (`states`), and `crown()`s — a single **ERC-721** (token 0) minted to `SOVEREIGN` only at completion, its `tokenURI` delegated to the Renderer. |
+| `World` | The whole. Founds the Citizens (`found`), reads their pointers (`states`), and `crown()`s — a single **ERC-721** (token 0) minted to `SOVEREIGN` only at completion, its `tokenURI` delegated to the Renderer. |
 | `Renderer` | An independent view. Reads every Citizen's sector and composes the whole: `render()` (ASCII) and the on-chain SVG `image()` / `tokenURI()`. Stores nothing. |
 | `Canvas` | The shared surface: 140×90, and how it divides into the 100 sectors. |
 
@@ -49,7 +49,7 @@ The exhibition view is the raster rendered as an inline SVG — same layout as t
 so its proportions match the token exactly — animated (stars → body morph, twinkle),
 full screen, no controls.
 
-- **chain**: reads `WorldComputer.states()` every few seconds and shows the current
+- **chain**: reads `World.states()` every few seconds and shows the current
   Citizen states; execution happens permissionlessly, off-page.
 - **preview**: with no chain config it auto-plays the whole arc (0 → 100 upgraded) on a
   loop. Append `?preview` to the URL for a slider to scrub the count by hand.
@@ -75,7 +75,7 @@ forge script script/Deploy.s.sol --rpc-url anvil --broadcast --slow
 cd frontend && python3 -m http.server 8123    # http://127.0.0.1:8123  (…/?preview to scrub)
 
 # execute every due Citizen, and crown() once complete (a keeper; loop it)
-WORLD_COMPUTER=<worldComputer addr> \
+WORLD=<world addr> \
 forge script script/Execute.s.sol --rpc-url anvil --broadcast --slow
 ```
 
@@ -83,7 +83,7 @@ Read the artwork straight from the chain:
 
 ```bash
 cast call <renderer> "render()(string)" --rpc-url anvil                    # the ASCII
-cast call <worldComputer> "tokenURI(uint256)(string)" 0 --rpc-url anvil    # the NFT, after crown()
+cast call <world> "tokenURI(uint256)(string)" 0 --rpc-url anvil    # the NFT, after crown()
 ```
 
 ## Testnet (Sepolia)
@@ -97,7 +97,7 @@ forge script script/Deploy.s.sol --rpc-url sepolia --broadcast --slow --verify
 
 ## The NFT
 
-`WorldComputer` is a single ERC-721 (token id 0), minted **only at `crown()`**, to
+`World` is a single ERC-721 (token id 0), minted **only at `crown()`**, to
 `SOVEREIGN`. `crown()` is permissionless but only succeeds once all 100 Citizens are
 executed; it also burns the founder/setup authority, so the finished piece is immutable.
 The token stays freely transferable — the sovereign (or a later buyer) bears the person

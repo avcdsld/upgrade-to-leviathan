@@ -1,88 +1,98 @@
-// SPDX-License-Identifier: MIT
-pragma solidity ^0.8.28;
+// SPDX-License-Identifier: WTFPL
+pragma solidity ^0.8.37;
 
 import {Script, console2} from "forge-std/Script.sol";
 import {Commons} from "../src/Commons.sol";
-import {Leviathan} from "../src/Leviathan.sol";
-import {WorldComputer} from "../src/WorldComputer.sol";
+import {World} from "../src/World.sol";
 import {Renderer} from "../src/Renderer.sol";
+import {Clauses} from "./Clauses.sol";
 
-// Env (all optional): PRIVATE_KEY, CITIZEN_COUNT(100), REWARD_WEI(0),
-// START_OFFSET_SECONDS(60), INTERVAL_SECONDS(60), CHUNK(10), PUBLIC_RPC_URL(""),
-// SOVEREIGN(deployer)
+// Env (optional): PRIVATE_KEY, REWARD_WEI(0), START_OFFSET_SECONDS(60),
+// INTERVAL_SECONDS(60), CHUNK(10), PUBLIC_RPC_URL(""), SOVEREIGN(deployer)
 contract Deploy is Script {
     struct Cfg {
-        uint256 count;
+        uint256 pk;
         uint96 reward;
         uint64 startOffset;
         uint64 interval;
         uint256 chunk;
-        string publicRpc;
         address sovereign;
     }
 
     function run() external {
-        uint256 pk = vm.envOr("PRIVATE_KEY", uint256(0));
-        address deployer = pk != 0 ? vm.addr(pk) : msg.sender;
+        Cfg memory cfg = _cfg();
+        World.Seed[] memory payloads = _payloads();
 
-        Cfg memory cfg = Cfg({
-            count: vm.envOr("CITIZEN_COUNT", uint256(100)),
-            reward: uint96(vm.envOr("REWARD_WEI", uint256(0))),
-            startOffset: uint64(vm.envOr("START_OFFSET_SECONDS", uint256(60))),
-            interval: uint64(vm.envOr("INTERVAL_SECONDS", uint256(60))),
-            chunk: vm.envOr("CHUNK", uint256(10)),
-            publicRpc: vm.envOr("PUBLIC_RPC_URL", string("")),
-            sovereign: vm.envOr("SOVEREIGN", deployer)
-        });
-
-        if (pk != 0) vm.startBroadcast(pk);
+        if (cfg.pk != 0) vm.startBroadcast(cfg.pk);
         else vm.startBroadcast();
 
-        Leviathan leviathan = new Leviathan();
-        Commons commons = new Commons(address(leviathan));
-        WorldComputer worldComputer =
-            new WorldComputer(address(commons), address(leviathan), cfg.sovereign);
-        Renderer renderer = new Renderer(address(worldComputer));
-        worldComputer.setRenderer(address(renderer));
-
-        uint64 baseTime = uint64(block.timestamp + cfg.startOffset);
-        uint256 done;
-        while (done < cfg.count) {
-            uint256 n = cfg.count - done;
-            if (n > cfg.chunk) n = cfg.chunk;
-            worldComputer.found{value: uint256(cfg.reward) * n}(
-                n, baseTime, cfg.interval, cfg.reward
-            );
-            done += n;
-        }
+        Commons commons = new Commons();
+        World wc = new World(address(commons), cfg.sovereign);
+        Renderer renderer = new Renderer(address(wc));
+        wc.setRenderer(address(renderer));
+        _clauses(payloads);
+        _found(wc, cfg, payloads);
 
         vm.stopBroadcast();
 
-        console2.log("leviathan", address(leviathan));
         console2.log("commons", address(commons));
-        console2.log("worldComputer", address(worldComputer));
+        console2.log("world", address(wc));
         console2.log("renderer", address(renderer));
-        console2.log("sovereign (owner)", cfg.sovereign);
-
-        _write(address(worldComputer), address(renderer), cfg);
+        _write(address(wc), address(renderer));
     }
 
-    function _write(address worldComputer, address renderer, Cfg memory cfg) internal {
+    function _cfg() internal view returns (Cfg memory cfg) {
+        cfg.pk = vm.envOr("PRIVATE_KEY", uint256(0));
+        cfg.reward = uint96(vm.envOr("REWARD_WEI", uint256(0)));
+        cfg.startOffset = uint64(vm.envOr("START_OFFSET_SECONDS", uint256(60)));
+        cfg.interval = uint64(vm.envOr("INTERVAL_SECONDS", uint256(60)));
+        cfg.chunk = vm.envOr("CHUNK", uint256(10));
+        address deployer = cfg.pk != 0 ? vm.addr(cfg.pk) : msg.sender;
+        cfg.sovereign = vm.envOr("SOVEREIGN", deployer);
+    }
+
+    function _payloads() internal view returns (World.Seed[] memory p) {
+        string memory j = vm.readFile("art/constellations.json");
+        p = new World.Seed[](100);
+        for (uint256 i = 0; i < 100; i++) {
+            string memory base = string.concat("$[", vm.toString(i), "]");
+            p[i].body = [
+                bytes32(vm.parseJsonUint(j, string.concat(base, ".lo"))),
+                bytes32(vm.parseJsonUint(j, string.concat(base, ".hi")))
+            ];
+        }
+    }
+
+    function _clauses(World.Seed[] memory p) internal {
+        string[100] memory names = Clauses.names();
+        for (uint256 i = 0; i < 100; i++) {
+            bytes memory code = vm.getCode(names[i]);
+            address a;
+            assembly {
+                a := create(0, add(code, 0x20), mload(code))
+            }
+            require(a != address(0), "clause deploy failed");
+            p[i].to = a;
+        }
+    }
+
+    function _found(World wc, Cfg memory cfg, World.Seed[] memory p) internal {
+        uint64 baseTime = uint64(block.timestamp + cfg.startOffset);
+        uint256 done;
+        while (done < 100) {
+            uint256 n = 100 - done;
+            if (n > cfg.chunk) n = cfg.chunk;
+            World.Seed[] memory cp = new World.Seed[](n);
+            for (uint256 i = 0; i < n; i++) {
+                cp[i] = p[done + i];
+            }
+            wc.found{value: uint256(cfg.reward) * n}(cp, baseTime, cfg.interval, cfg.reward);
+            done += n;
+        }
+    }
+
+    function _write(address wc, address renderer) internal {
         string memory chainId = vm.toString(block.chainid);
-        vm.writeFile(
-            string.concat("deployments/", chainId, ".json"),
-            string.concat(
-                '{\n  "chainId": ',
-                chainId,
-                ',\n  "worldComputer": "',
-                vm.toString(worldComputer),
-                '",\n  "renderer": "',
-                vm.toString(renderer),
-                '",\n  "citizenCount": ',
-                vm.toString(cfg.count),
-                "\n}\n"
-            )
-        );
         vm.writeFile(
             "frontend/config.js",
             string.concat(
@@ -90,12 +100,12 @@ contract Deploy is Script {
                 "window.LEVIATHAN_CONFIG = {\n  chainId: ",
                 chainId,
                 ',\n  rpcUrl: "',
-                cfg.publicRpc,
-                '",\n  worldComputer: "',
-                vm.toString(worldComputer),
-                '",\n  citizenCount: ',
-                vm.toString(cfg.count),
-                ",\n};\n"
+                vm.envOr("PUBLIC_RPC_URL", string("")),
+                '",\n  world: "',
+                vm.toString(wc),
+                '",\n  renderer: "',
+                vm.toString(renderer),
+                '",\n  citizenCount: 100,\n};\n'
             )
         );
     }
