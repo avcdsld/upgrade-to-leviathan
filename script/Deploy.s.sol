@@ -5,10 +5,11 @@ import {Script, console2} from "forge-std/Script.sol";
 import {Commons} from "../src/Commons.sol";
 import {World} from "../src/World.sol";
 import {Renderer} from "../src/Renderer.sol";
+import {Citizen} from "../src/Citizen.sol";
 import {Clauses} from "./Clauses.sol";
 
 // Env (optional): PRIVATE_KEY, REWARD_WEI(0), START_OFFSET_SECONDS(60),
-// INTERVAL_SECONDS(60), CHUNK(10), PUBLIC_RPC_URL(""), SOVEREIGN(deployer)
+// INTERVAL_SECONDS(60), CHUNK(10), PUBLIC_RPC_URL("")
 contract Deploy is Script {
     struct Cfg {
         uint256 pk;
@@ -16,22 +17,21 @@ contract Deploy is Script {
         uint64 startOffset;
         uint64 interval;
         uint256 chunk;
-        address sovereign;
     }
 
     function run() external {
         Cfg memory cfg = _cfg();
-        World.Seed[] memory payloads = _payloads();
+        bytes32[2][100] memory bodies = _bodies();
 
         if (cfg.pk != 0) vm.startBroadcast(cfg.pk);
         else vm.startBroadcast();
 
         Commons commons = new Commons();
-        World wc = new World(address(commons), cfg.sovereign);
+        World wc = new World();
         Renderer renderer = new Renderer(address(wc));
         wc.setRenderer(address(renderer));
-        _clauses(payloads);
-        _found(wc, cfg, payloads);
+        address[100] memory tos = _clauses();
+        _populate(wc, cfg, address(commons), bodies, tos);
 
         vm.stopBroadcast();
 
@@ -47,23 +47,20 @@ contract Deploy is Script {
         cfg.startOffset = uint64(vm.envOr("START_OFFSET_SECONDS", uint256(60)));
         cfg.interval = uint64(vm.envOr("INTERVAL_SECONDS", uint256(60)));
         cfg.chunk = vm.envOr("CHUNK", uint256(10));
-        address deployer = cfg.pk != 0 ? vm.addr(cfg.pk) : msg.sender;
-        cfg.sovereign = vm.envOr("SOVEREIGN", deployer);
     }
 
-    function _payloads() internal view returns (World.Seed[] memory p) {
+    function _bodies() internal view returns (bytes32[2][100] memory bodies) {
         string memory j = vm.readFile("art/constellations.json");
-        p = new World.Seed[](100);
         for (uint256 i = 0; i < 100; i++) {
             string memory base = string.concat("$[", vm.toString(i), "]");
-            p[i].body = [
+            bodies[i] = [
                 bytes32(vm.parseJsonUint(j, string.concat(base, ".lo"))),
                 bytes32(vm.parseJsonUint(j, string.concat(base, ".hi")))
             ];
         }
     }
 
-    function _clauses(World.Seed[] memory p) internal {
+    function _clauses() internal returns (address[100] memory tos) {
         string[100] memory names = Clauses.names();
         for (uint256 i = 0; i < 100; i++) {
             bytes memory code = vm.getCode(names[i]);
@@ -72,21 +69,32 @@ contract Deploy is Script {
                 a := create(0, add(code, 0x20), mload(code))
             }
             require(a != address(0), "clause deploy failed");
-            p[i].to = a;
+            tos[i] = a;
         }
     }
 
-    function _found(World wc, Cfg memory cfg, World.Seed[] memory p) internal {
-        uint64 baseTime = uint64(block.timestamp + cfg.startOffset);
+    function _populate(
+        World wc,
+        Cfg memory cfg,
+        address commons,
+        bytes32[2][100] memory bodies,
+        address[100] memory tos
+    ) internal {
+        uint64 start = uint64(block.timestamp + cfg.startOffset);
+        bytes memory data = abi.encodeWithSignature("initialize()");
         uint256 done;
         while (done < 100) {
             uint256 n = 100 - done;
             if (n > cfg.chunk) n = cfg.chunk;
-            World.Seed[] memory cp = new World.Seed[](n);
-            for (uint256 i = 0; i < n; i++) {
-                cp[i] = p[done + i];
+            address[] memory batch = new address[](n);
+            for (uint256 k = 0; k < n; k++) {
+                uint256 i = done + k;
+                uint64 t = start + cfg.interval * uint64(i);
+                batch[k] = address(
+                    new Citizen{value: cfg.reward}(commons, data, bodies[i][0], bodies[i][1], uint16(i), t, tos[i])
+                );
             }
-            wc.found{value: uint256(cfg.reward) * n}(cp, baseTime, cfg.interval, cfg.reward);
+            wc.populate(batch);
             done += n;
         }
     }

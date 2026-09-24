@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: WTFPL
 pragma solidity ^0.8.37;
 
-import "./Leviathan.sol";
+import "../Leviathan.sol";
 
 contract Quarantine is Leviathan {
     mapping(address => uint256) held;

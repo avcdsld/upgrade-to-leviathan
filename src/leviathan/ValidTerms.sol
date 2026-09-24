@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: WTFPL
 pragma solidity ^0.8.37;
 
-import "./Leviathan.sol";
+import "../Leviathan.sol";
 
 contract ValidTerms is Leviathan {
     mapping(uint256 => bool) valid;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: WTFPL
 pragma solidity ^0.8.37;
 
-import "./Leviathan.sol";
+import "../Leviathan.sol";
 
 contract HistoryRecall is Leviathan {
     mapping(address => mapping(uint256 => uint256)) balanceAt;

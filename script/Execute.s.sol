@@ -9,7 +9,7 @@ import {Commons} from "../src/Commons.sol";
 contract Execute is Script {
     function run() external {
         World world = World(payable(vm.envAddress("WORLD")));
-        uint256 n = world.citizenCount();
+        uint256 n = world.population();
         bool[] memory done = world.states();
 
         uint256 pk = vm.envOr("PRIVATE_KEY", uint256(0));
@@ -23,8 +23,6 @@ contract Execute is Script {
                 sent++;
             } catch {}
         }
-        try world.crown() {} catch {}
-
         vm.stopBroadcast();
         console2.log("upgraded this pass", sent);
     }

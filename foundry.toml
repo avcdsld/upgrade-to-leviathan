@@ -24,6 +24,7 @@ fs_permissions = [
 [fmt]
 line_length = 120
 tab_width = 4
+ignore = ["src/Renderer.sol"]
 
 # RPC endpoints are read from env so nothing secret lives in the repo.
 [rpc_endpoints]

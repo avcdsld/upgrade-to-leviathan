@@ -1,24 +1,40 @@
 // SPDX-License-Identifier: WTFPL
 pragma solidity ^0.8.37;
 
-library Constellation {
-    bytes internal constant GLYPHS = " .-+#";
-    uint256 internal constant SIZE = 12600;
-    uint256 internal constant INV = 4663;
-    uint256 private constant MASK = 0xffffffffffffffff;
+import "./Citizen.sol";
 
-    function stars(uint256 lo, uint256 hi) internal pure returns (uint256[30] memory s) {
+abstract contract Leviathan {
+    bytes constant GLYPHS = " .-+#";
+    uint256 constant SIZE = 12600;
+    uint256 constant INV = 4663;
+    uint256 constant MASK = 0xffffffffffffffff;
+    uint256 constant STEP = 127;
+    uint256 constant PER = 126;
+
+    function sketch() public view returns (bytes memory out) {
+        Citizen self = Citizen(payable(address(this)));
+        uint256 north = uint256(self.north());
+        uint256 south = uint256(self.south());
+        uint256[30] memory s;
         for (uint256 k = 0; k < 18; k++) {
-            s[k] = (lo >> (14 * k)) & 0x3fff;
+            s[k] = (north >> (14 * k)) & 0x3fff;
         }
         for (uint256 k = 0; k < 12; k++) {
-            s[18 + k] = (hi >> (14 * k)) & 0x3fff;
+            s[18 + k] = (south >> (14 * k)) & 0x3fff;
+        }
+
+        bytes memory g = glyphs(s);
+        uint256 idx = self.index();
+        out = new bytes(PER * 3);
+        for (uint256 j = 0; j < PER; j++) {
+            uint256 p = mulmod(STEP, PER * idx + j, SIZE);
+            out[3 * j] = bytes1(uint8(p >> 8));
+            out[3 * j + 1] = bytes1(uint8(p));
+            out[3 * j + 2] = g[j];
         }
     }
 
-    function glyphs(uint256 lo, uint256 hi) internal pure returns (bytes memory out) {
-        uint256[30] memory s = stars(lo, hi);
-
+    function glyphs(uint256[30] memory s) public pure returns (bytes memory out) {
         uint256[30] memory c;
         for (uint256 i = 0; i < 30; i++) {
             c[i] = (INV * s[i]) % SIZE;
@@ -46,7 +62,7 @@ library Constellation {
         }
     }
 
-    function add(uint256[5] memory a, uint256[5] memory b) private pure returns (uint256[5] memory r) {
+    function add(uint256[5] memory a, uint256[5] memory b) public pure returns (uint256[5] memory r) {
         uint256 carry;
         for (uint256 i = 0; i < 5; i++) {
             uint256 t = a[i] + b[i] + carry;
@@ -55,7 +71,7 @@ library Constellation {
         }
     }
 
-    function mulSmall(uint256[5] memory a, uint256 m) private pure returns (uint256[5] memory r) {
+    function mulSmall(uint256[5] memory a, uint256 m) public pure returns (uint256[5] memory r) {
         uint256 carry;
         for (uint256 i = 0; i < 5; i++) {
             uint256 t = a[i] * m + carry;
@@ -64,7 +80,7 @@ library Constellation {
         }
     }
 
-    function divSmall(uint256[5] memory a, uint256 d) private pure returns (uint256[5] memory q, uint256 rem) {
+    function divSmall(uint256[5] memory a, uint256 d) public pure returns (uint256[5] memory q, uint256 rem) {
         uint256 acc;
         for (uint256 i = 5; i > 0; i--) {
             uint256 cur = (acc << 64) | a[i - 1];
@@ -74,7 +90,7 @@ library Constellation {
         rem = acc;
     }
 
-    function binomial(uint256 n, uint256 k) private pure returns (uint256[5] memory r) {
+    function binomial(uint256 n, uint256 k) public pure returns (uint256[5] memory r) {
         r[0] = 1;
         for (uint256 j = 1; j <= k; j++) {
             r = mulSmall(r, n - k + j);

@@ -10,22 +10,8 @@ import {Kyc} from "../src/leviathan/Kyc.sol";
 import {Sanctions} from "../src/leviathan/Sanctions.sol";
 import {Finalization} from "../src/leviathan/Finalization.sol";
 
-interface ICitizen {
-    function body() external view returns (bytes32[2] memory);
-    function implementation() external view returns (address);
-}
-
-interface ICommonsView {
-    function stars() external view returns (uint256[30] memory);
-}
-
-interface ILeviathanView {
-    function glyphs() external view returns (bytes memory);
-}
-
 contract LeviathanTest is Test {
     uint256 constant SIZE = 12600;
-    uint256 constant PER = 126;
 
     Commons commons;
     World wc;
@@ -37,58 +23,42 @@ contract LeviathanTest is Test {
     function setUp() public {
         vm.deal(address(this), 100 ether);
         commons = new Commons();
-        wc = new World(address(commons), address(0x5011));
+        wc = new World();
         renderer = new Renderer(address(wc));
         wc.setRenderer(address(renderer));
 
         string memory j = vm.readFile("art/constellations.json");
-        World.Seed[] memory p = new World.Seed[](3);
-        p[0] = _seed(j, 0, address(new Kyc()));
-        p[1] = _seed(j, 1, address(new Sanctions()));
-        p[2] = _seed(j, 2, address(new Finalization()));
-
         baseTime = uint64(block.timestamp + 100);
-        wc.found{value: BOUNTY * 3}(p, baseTime, INTERVAL, BOUNTY);
+        address[] memory cs = new address[](3);
+        cs[0] = _citizen(j, 0, address(new Kyc()));
+        cs[1] = _citizen(j, 1, address(new Sanctions()));
+        cs[2] = _citizen(j, 2, address(new Finalization()));
+        wc.populate(cs);
     }
 
-    function _seed(string memory j, uint256 i, address to) internal pure returns (World.Seed memory) {
-        return World.Seed(
-            to,
-            [
-                bytes32(vm.parseJsonUint(j, string.concat("$[", vm.toString(i), "].lo"))),
-                bytes32(vm.parseJsonUint(j, string.concat("$[", vm.toString(i), "].hi")))
-            ]
-        );
+    function _citizen(string memory j, uint256 i, address to) internal returns (address) {
+        bytes32 north = bytes32(vm.parseJsonUint(j, string.concat("$[", vm.toString(i), "].lo")));
+        bytes32 south = bytes32(vm.parseJsonUint(j, string.concat("$[", vm.toString(i), "].hi")));
+        uint64 t = baseTime + INTERVAL * uint64(i);
+        bytes memory data = abi.encodeWithSignature("initialize()");
+        return address(new Citizen{value: BOUNTY}(address(commons), data, north, south, uint16(i), t, to));
     }
 
-    function _pos(uint256 id, uint256 j) internal pure returns (uint256) {
-        return mulmod(127, id * PER + j, SIZE);
-    }
-
-    function _proxy(uint256 id) internal view returns (address) {
-        return wc.citizens(id);
-    }
-
-    function _body(uint256 id) internal view returns (bytes memory out) {
-        bytes memory f = bytes(vm.readFile("art/leviathan.txt"));
-        bytes memory art = new bytes(SIZE);
-        uint256 k;
-        for (uint256 i = 0; i < f.length; i++) {
-            if (f[i] != 0x0a) art[k++] = f[i];
-        }
-        out = new bytes(PER);
-        for (uint256 j = 0; j < PER; j++) {
-            out[j] = art[_pos(id, j)];
-        }
+    function _proxy(uint256 id) internal view returns (Citizen) {
+        return Citizen(payable(wc.citizens(id)));
     }
 
     function test_Citizen_carriesBody() public view {
-        bytes32[2] memory b = ICitizen(_proxy(0)).body();
-        assertTrue(b[0] != bytes32(0) && b[1] != bytes32(0));
+        Citizen c = _proxy(0);
+        assertTrue(c.north() != bytes32(0) && c.south() != bytes32(0));
     }
 
     function test_Pre_starsAreThirtyUnique() public view {
-        uint256[30] memory s = ICommonsView(_proxy(0)).stars();
+        bytes memory sk = Commons(payable(wc.citizens(0))).sketch();
+        uint256[30] memory s;
+        for (uint256 m = 0; m < 30; m++) {
+            s[m] = (uint256(uint8(sk[3 * m])) << 8) | uint8(sk[3 * m + 1]);
+        }
         for (uint256 a = 0; a < 30; a++) {
             assertLt(s[a], SIZE);
             for (uint256 b = a + 1; b < 30; b++) {
@@ -98,49 +68,44 @@ contract LeviathanTest is Test {
     }
 
     function test_Execute_revealsBody_keepsBody() public {
-        uint256 id = 0;
-        address p = _proxy(id);
-        bytes32[2] memory b0 = ICitizen(p).body();
+        Citizen c = _proxy(0);
+        bytes32 n = c.north();
+        bytes32 s = c.south();
 
-        vm.warp(baseTime + INTERVAL * id + 1);
-        Commons(payable(p)).execute();
+        vm.warp(baseTime + INTERVAL * 0 + 1);
+        Commons(payable(address(c))).execute();
 
-        assertEq(keccak256(ILeviathanView(p).glyphs()), keccak256(_body(id)));
-        bytes32[2] memory b1 = ICitizen(p).body();
-        assertEq(b0[0], b1[0]);
-        assertEq(b0[1], b1[1]);
+        assertTrue(c.executed());
+        assertEq(c.north(), n);
+        assertEq(c.south(), s);
         vm.expectRevert();
-        Kyc(payable(p)).requireKyc();
+        Kyc(payable(address(c))).requireKyc();
     }
 
     function test_Execute_isTimeGated() public {
-        uint256 id = 1;
-        address p = _proxy(id);
-        uint64 t = baseTime + INTERVAL * uint64(id);
+        Citizen c = _proxy(1);
+        uint64 t = baseTime + INTERVAL * 1;
 
         vm.warp(t - 1);
         vm.expectRevert();
-        Commons(payable(p)).execute();
-        assertEq(ICitizen(p).implementation(), address(commons));
+        Commons(payable(address(c))).execute();
+        assertFalse(c.executed());
 
         vm.warp(t);
-        Commons(payable(p)).execute();
-        assertTrue(ICitizen(p).implementation() != address(commons));
+        Commons(payable(address(c))).execute();
+        assertTrue(c.executed());
     }
 
-    function test_States_and_Crown() public {
-        vm.expectRevert();
-        wc.crown();
+    function test_MintedAtFounding_and_States() public {
+        assertEq(wc.ownerOf(0), address(this));
         for (uint256 id = 0; id < 3; id++) {
             vm.warp(baseTime + INTERVAL * id + 1);
-            Commons(payable(_proxy(id))).execute();
+            Commons(payable(wc.citizens(id))).execute();
         }
-        bool[] memory s = wc.states();
+        bool[] memory st = wc.states();
         for (uint256 i = 0; i < 3; i++) {
-            assertTrue(s[i]);
+            assertTrue(st[i]);
         }
-        wc.crown();
-        assertEq(wc.ownerOf(0), address(0x5011));
     }
 
     receive() external payable {}

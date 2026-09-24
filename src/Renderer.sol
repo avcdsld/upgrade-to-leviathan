@@ -2,9 +2,6 @@
 pragma solidity ^0.8.37;
 
 import "./World.sol";
-import "./Citizen.sol";
-import "./Commons.sol";
-import "./leviathan/Leviathan.sol";
 import "@openzeppelin/contracts/utils/Base64.sol";
 import "@openzeppelin/contracts/utils/Strings.sol";
 
@@ -15,53 +12,23 @@ contract Renderer {
         world = World(world_);
     }
 
-    uint256 private constant WIDTH = 140;
-    uint256 private constant HEIGHT = 90;
-    uint256 private constant SIZE = 12600;
-    uint256 private constant PER = 126;
-    uint256 private constant STEP = 127;
-
-    function bodyPosition(uint256 citizen, uint256 j) internal pure returns (uint256) {
-        return mulmod(STEP, citizen * PER + j, SIZE);
-    }
+    uint256 constant WIDTH = 140;
+    uint256 constant HEIGHT = 90;
+    uint256 constant SIZE = 12600;
 
     function render() external view returns (string memory) {
         bytes memory grid = new bytes(SIZE);
-        bool[] memory isBody = new bool[](SIZE);
-        bytes memory starCount = new bytes(SIZE);
         for (uint256 i = 0; i < SIZE; i++) {
             grid[i] = 0x20;
         }
 
-        uint256 n = world.citizenCount();
-        address pre = world.commons();
+        uint256 n = world.population();
         for (uint256 i = 0; i < n; i++) {
-            address c = world.citizens(i);
-            if (Citizen(payable(c)).implementation() != pre) {
-                bytes memory g = Leviathan(c).glyphs();
-                for (uint256 j = 0; j < PER; j++) {
-                    uint256 p = bodyPosition(i, j);
-                    grid[p] = g[j];
-                    isBody[p] = true;
-                }
-            } else {
-                uint256[30] memory s = Commons(c).stars();
-                for (uint256 m = 0; m < 30; m++) {
-                    uint256 p = s[m];
-                    if (uint8(starCount[p]) < 255) {
-                        starCount[p] = bytes1(uint8(starCount[p]) + 1);
-                    }
-                }
-            }
-        }
-
-        for (uint256 p = 0; p < SIZE; p++) {
-            if (!isBody[p]) {
-                uint8 c = uint8(starCount[p]);
-                if (c == 1) grid[p] = ".";
-                else if (c == 2) grid[p] = "+";
-                else if (c == 3) grid[p] = "*";
-                else if (c >= 4) grid[p] = "#";
+            (, bytes memory ret) = world.citizens(i).staticcall(abi.encodeWithSignature("sketch()"));
+            bytes memory sk = abi.decode(ret, (bytes));
+            for (uint256 k = 0; k + 2 < sk.length; k += 3) {
+                uint256 p = (uint256(uint8(sk[k])) << 8) | uint8(sk[k + 1]);
+                grid[p] = sk[k + 2];
             }
         }
 
@@ -100,14 +67,90 @@ contract Renderer {
         return string.concat("data:image/svg+xml;base64,", Base64.encode(bytes(svg)));
     }
 
-    string private constant _HEAD =
-        "<!doctype html><html><head><meta charset='utf-8'><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}svg{position:fixed;inset:0;width:100%;height:100%}</style></head><body><svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 840 900' preserveAspectRatio='xMidYMid meet'><rect width='100%' height='100%' fill='#000'/><text id='t' x='0' y='0' font-family='ui-monospace,monospace' font-size='10' fill='#f4f4f4' xml:space='preserve'></text></svg><script>const body=`";
+    string constant HEAD =
+        "<!doctype html>\n"
+        "<html>\n"
+        "<head>\n"
+        "<meta charset='utf-8'>\n"
+        "<style>\n"
+        "  html, body { margin: 0; height: 100%; background: #000; overflow: hidden }\n"
+        "  svg { position: fixed; inset: 0; width: 100%; height: 100% }\n"
+        "</style>\n"
+        "</head>\n"
+        "<body>\n"
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 840 900' preserveAspectRatio='xMidYMid meet'>\n"
+        "  <rect width='100%' height='100%' fill='#000'/>\n"
+        "  <text id='t' x='0' y='0' font-family='ui-monospace,monospace' font-size='10' fill='#f4f4f4' xml:space='preserve'></text>\n"
+        "</svg>\n"
+        "<script>\n"
+        "const body = `";
 
-    string private constant _TAIL =
-        "`.split(String.fromCharCode(10));const LAD=[32,46,45,43,35],RK=new Int8Array(128);RK[46]=1;RK[45]=2;RK[43]=3;RK[35]=4;const P=new Float32Array(100);for(let i=0;i<100;i++){const s=Math.sin(i*127.1)*43758.5453;P[i]=(s-Math.floor(s))*6.2832;}const rev=new Float32Array(100).fill(1),g=new Uint16Array(12600);const NS='http://www.w3.org/2000/svg',T=document.getElementById('t'),sp=[];for(let y=0;y<90;y++){const e=document.createElementNS(NS,'tspan');e.setAttribute('x','0');e.setAttribute('dy','1em');T.appendChild(e);sp.push(e);}function bp(i,j){return (127*(126*i+j))%12600;}function h(p){const v=Math.sin(p*12.9898+78.233)*43758.5453;return v-Math.floor(v);}let bt=0;function f(){bt+=0.016;for(let i=0;i<100;i++)rev[i]=1-0.26*(0.5-0.5*Math.cos(bt*0.5+0.5*P[i]));g.fill(32);for(let i=0;i<100;i++){const d=1-rev[i];for(let j=0;j<126;j++){const p=bp(i,j);const c=body[(p/140)|0].charCodeAt(p%140);const r=RK[c];if(r>1&&d>0.02){const st=(d*5*(0.3+1.2*h(p)))|0;g[p]=LAD[r-st>1?r-st:1];}else g[p]=c;}}for(let y=0;y<90;y++){let s='';const o=y*140;for(let x=0;x<140;x++)s+=String.fromCharCode(g[o+x]);sp[y].textContent=s;}requestAnimationFrame(f);}requestAnimationFrame(f);</script></body></html>";
+    string constant TAIL =
+        "`.split(String.fromCharCode(10));\n"
+        "\n"
+        "const GLYPHS = [32, 46, 45, 43, 35];\n"
+        "const RANK = new Int8Array(128);\n"
+        "RANK[46] = 1; RANK[45] = 2; RANK[43] = 3; RANK[35] = 4;\n"
+        "\n"
+        "const phase = new Float32Array(100);\n"
+        "for (let i = 0; i < 100; i++) {\n"
+        "  const s = Math.sin(i * 127.1) * 43758.5453;\n"
+        "  phase[i] = (s - Math.floor(s)) * 6.2832;\n"
+        "}\n"
+        "\n"
+        "const reveal = new Float32Array(100).fill(1);\n"
+        "const grid = new Uint16Array(12600);\n"
+        "\n"
+        "const NS = 'http://www.w3.org/2000/svg';\n"
+        "const text = document.getElementById('t');\n"
+        "const rows = [];\n"
+        "for (let y = 0; y < 90; y++) {\n"
+        "  const row = document.createElementNS(NS, 'tspan');\n"
+        "  row.setAttribute('x', '0');\n"
+        "  row.setAttribute('dy', '1em');\n"
+        "  text.appendChild(row);\n"
+        "  rows.push(row);\n"
+        "}\n"
+        "\n"
+        "function bodyPos(i, j) { return (127 * (126 * i + j)) % 12600; }\n"
+        "function hash(p) { const v = Math.sin(p * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); }\n"
+        "\n"
+        "let clock = 0;\n"
+        "function frame() {\n"
+        "  clock += 0.016;\n"
+        "  for (let i = 0; i < 100; i++) {\n"
+        "    reveal[i] = 1 - 0.26 * (0.5 - 0.5 * Math.cos(clock * 0.5 + 0.5 * phase[i]));\n"
+        "  }\n"
+        "  grid.fill(32);\n"
+        "  for (let i = 0; i < 100; i++) {\n"
+        "    const dim = 1 - reveal[i];\n"
+        "    for (let j = 0; j < 126; j++) {\n"
+        "      const p = bodyPos(i, j);\n"
+        "      const c = body[(p / 140) | 0].charCodeAt(p % 140);\n"
+        "      const r = RANK[c];\n"
+        "      if (r > 1 && dim > 0.02) {\n"
+        "        const step = (dim * 5 * (0.3 + 1.2 * hash(p))) | 0;\n"
+        "        grid[p] = GLYPHS[r - step > 1 ? r - step : 1];\n"
+        "      } else {\n"
+        "        grid[p] = c;\n"
+        "      }\n"
+        "    }\n"
+        "  }\n"
+        "  for (let y = 0; y < 90; y++) {\n"
+        "    let s = '';\n"
+        "    const o = y * 140;\n"
+        "    for (let x = 0; x < 140; x++) s += String.fromCharCode(grid[o + x]);\n"
+        "    rows[y].textContent = s;\n"
+        "  }\n"
+        "  requestAnimationFrame(frame);\n"
+        "}\n"
+        "requestAnimationFrame(frame);\n"
+        "</script>\n"
+        "</body>\n"
+        "</html>";
 
     function animation() public view returns (string memory) {
-        string memory html = string.concat(_HEAD, this.render(), _TAIL);
+        string memory html = string.concat(HEAD, this.render(), TAIL);
         return string.concat("data:text/html;base64,", Base64.encode(bytes(html)));
     }
 

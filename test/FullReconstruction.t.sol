@@ -5,6 +5,7 @@ import {Test} from "forge-std/Test.sol";
 import {Commons} from "../src/Commons.sol";
 import {World} from "../src/World.sol";
 import {Renderer} from "../src/Renderer.sol";
+import {Citizen} from "../src/Citizen.sol";
 import {Clauses} from "../script/Clauses.sol";
 
 // 100/100 reconstructs the canonical art byte-for-byte (the key acceptance test).
@@ -15,31 +16,31 @@ contract FullReconstructionTest is Test {
 
     function test_reconstruct() public {
         Commons commons = new Commons();
-        World wc = new World(address(commons), address(this));
+        World wc = new World();
         Renderer renderer = new Renderer(address(wc));
         wc.setRenderer(address(renderer));
 
         string memory j = vm.readFile("art/constellations.json");
         string[100] memory names = Clauses.names();
-        World.Seed[] memory p = new World.Seed[](100);
+        bytes memory data = abi.encodeWithSignature("initialize()");
+        uint64 t = uint64(block.timestamp + 1);
+        address[] memory cs = new address[](100);
         for (uint256 i = 0; i < 100; i++) {
             bytes memory code = vm.getCode(names[i]);
-            address a;
+            address to;
             assembly {
-                a := create(0, add(code, 0x20), mload(code))
+                to := create(0, add(code, 0x20), mload(code))
             }
-            require(a != address(0), "clause deploy");
+            require(to != address(0), "clause deploy");
             string memory base = string.concat("$[", vm.toString(i), "]");
-            p[i] = World.Seed(
-                a,
-                [
-                    bytes32(vm.parseJsonUint(j, string.concat(base, ".lo"))),
-                    bytes32(vm.parseJsonUint(j, string.concat(base, ".hi")))
-                ]
-            );
+            bytes32[2] memory body = [
+                bytes32(vm.parseJsonUint(j, string.concat(base, ".lo"))),
+                bytes32(vm.parseJsonUint(j, string.concat(base, ".hi")))
+            ];
+            cs[i] = address(new Citizen(address(commons), data, body[0], body[1], uint16(i), t, to));
         }
 
-        wc.found(p, uint64(block.timestamp + 1), 0, 0);
+        wc.populate(cs);
         vm.warp(block.timestamp + 2);
         for (uint256 i = 0; i < 100; i++) {
             Commons(payable(wc.citizens(i))).execute();
