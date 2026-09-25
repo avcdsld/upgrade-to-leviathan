@@ -6,7 +6,7 @@ import "@openzeppelin/contracts/utils/Base64.sol";
 import "@openzeppelin/contracts/utils/Strings.sol";
 
 contract Renderer {
-    World public immutable world;
+    World public world;
 
     constructor(address world_) {
         world = World(world_);
@@ -16,6 +16,12 @@ contract Renderer {
     uint256 constant HEIGHT = 90;
     uint256 constant SIZE = 12600;
 
+    function sketchOf(uint256 i) public view returns (bytes memory sk) {
+        (bool ok, bytes memory ret) = world.citizens(i).staticcall(abi.encodeWithSignature("sketch()"));
+        require(ok);
+        sk = abi.decode(ret, (bytes));
+    }
+
     function render() external view returns (string memory) {
         bytes memory grid = new bytes(SIZE);
         for (uint256 i = 0; i < SIZE; i++) {
@@ -24,12 +30,12 @@ contract Renderer {
 
         uint256 n = world.population();
         for (uint256 i = 0; i < n; i++) {
-            (, bytes memory ret) = world.citizens(i).staticcall(abi.encodeWithSignature("sketch()"));
-            bytes memory sk = abi.decode(ret, (bytes));
-            for (uint256 k = 0; k + 2 < sk.length; k += 3) {
-                uint256 p = (uint256(uint8(sk[k])) << 8) | uint8(sk[k + 1]);
-                grid[p] = sk[k + 2];
-            }
+            try this.sketchOf(i) returns (bytes memory sk) {
+                for (uint256 k = 0; k + 2 < sk.length; k += 3) {
+                    uint256 p = (uint256(uint8(sk[k])) << 8) | uint8(sk[k + 1]);
+                    if (p < SIZE) grid[p] = sk[k + 2];
+                }
+            } catch {}
         }
 
         uint256 stride = WIDTH + 1;

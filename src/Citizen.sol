@@ -5,23 +5,23 @@ import "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
 import "@openzeppelin/contracts/proxy/ERC1967/ERC1967Utils.sol";
 
 contract Citizen is ERC1967Proxy {
-    bytes32 public immutable north;
-    bytes32 public immutable south;
-    uint16 public immutable index;
-    uint64 public immutable opensAt;
-    address public immutable to;
+    address public world;
+    bytes32[2] public body;
+    uint16 public index;
+    uint64 public opensAt;
+    address public to;
 
     constructor(
         address commons,
         bytes memory data,
-        bytes32 north_,
-        bytes32 south_,
+        address world_,
+        bytes32[2] memory body_,
         uint16 index_,
         uint64 opensAt_,
         address to_
     ) payable ERC1967Proxy(commons, data) {
-        north = north_;
-        south = south_;
+        world = world_;
+        body = body_;
         index = index_;
         opensAt = opensAt_;
         to = to_;

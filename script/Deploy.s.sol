@@ -81,7 +81,6 @@ contract Deploy is Script {
         address[100] memory tos
     ) internal {
         uint64 start = uint64(block.timestamp + cfg.startOffset);
-        bytes memory data = abi.encodeWithSignature("initialize()");
         uint256 done;
         while (done < 100) {
             uint256 n = 100 - done;
@@ -89,14 +88,19 @@ contract Deploy is Script {
             address[] memory batch = new address[](n);
             for (uint256 k = 0; k < n; k++) {
                 uint256 i = done + k;
-                uint64 t = start + cfg.interval * uint64(i);
-                batch[k] = address(
-                    new Citizen{value: cfg.reward}(commons, data, bodies[i][0], bodies[i][1], uint16(i), t, tos[i])
-                );
+                batch[k] = _birth(wc, cfg, commons, start + cfg.interval * uint64(i), bodies[i], i, tos[i]);
             }
             wc.populate(batch);
             done += n;
         }
+    }
+
+    function _birth(World wc, Cfg memory cfg, address commons, uint64 t, bytes32[2] memory body, uint256 i, address to)
+        internal
+        returns (address)
+    {
+        bytes memory data = abi.encodeWithSignature("initialize()");
+        return address(new Citizen{value: cfg.reward}(commons, data, address(wc), body, uint16(i), t, to));
     }
 
     function _write(address wc, address renderer) internal {

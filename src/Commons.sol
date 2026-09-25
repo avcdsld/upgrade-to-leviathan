@@ -20,8 +20,8 @@ contract Commons {
 
     function sketch() public view returns (bytes memory out) {
         Citizen self = Citizen(payable(address(this)));
-        uint256 north = uint256(self.north());
-        uint256 south = uint256(self.south());
+        uint256 north = uint256(self.body(0));
+        uint256 south = uint256(self.body(1));
         out = new bytes(90);
         for (uint256 m = 0; m < 30; m++) {
             uint256 p = m < 18 ? (north >> (14 * m)) & 0x3fff : (south >> (14 * (m - 18))) & 0x3fff;

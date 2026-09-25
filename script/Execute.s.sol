@@ -10,7 +10,6 @@ contract Execute is Script {
     function run() external {
         World world = World(payable(vm.envAddress("WORLD")));
         uint256 n = world.population();
-        bool[] memory done = world.states();
 
         uint256 pk = vm.envOr("PRIVATE_KEY", uint256(0));
         if (pk != 0) vm.startBroadcast(pk);
@@ -18,7 +17,6 @@ contract Execute is Script {
 
         uint256 sent;
         for (uint256 id = 0; id < n; id++) {
-            if (done[id]) continue;
             try Commons(payable(world.citizens(id))).execute() {
                 sent++;
             } catch {}

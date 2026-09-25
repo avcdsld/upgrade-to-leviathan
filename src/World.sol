@@ -15,7 +15,7 @@ contract World is ERC721 {
         _mint(msg.sender, 0);
     }
 
-    function populate(address[] calldata cs) external {
+    function populate(address[] calldata cs) public {
         require(msg.sender == founder);
         require(citizens.length + cs.length <= 100);
         for (uint256 i = 0; i < cs.length; i++) {
@@ -23,16 +23,8 @@ contract World is ERC721 {
         }
     }
 
-    function population() external view returns (uint256) {
+    function population() public view returns (uint256) {
         return citizens.length;
-    }
-
-    function states() external view returns (bool[] memory out) {
-        uint256 n = citizens.length;
-        out = new bool[](n);
-        for (uint256 i = 0; i < n; i++) {
-            out[i] = Citizen(payable(citizens[i])).executed();
-        }
     }
 
     function tokenURI(uint256 id) public view override returns (string memory) {
@@ -40,9 +32,8 @@ contract World is ERC721 {
         return Renderer(renderer).tokenURI();
     }
 
-    function setRenderer(address renderer_) external {
+    function setRenderer(address renderer_) public {
         require(msg.sender == founder);
-        require(renderer == address(0));
         renderer = renderer_;
     }
 }

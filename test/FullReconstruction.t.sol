@@ -37,7 +37,7 @@ contract FullReconstructionTest is Test {
                 bytes32(vm.parseJsonUint(j, string.concat(base, ".lo"))),
                 bytes32(vm.parseJsonUint(j, string.concat(base, ".hi")))
             ];
-            cs[i] = address(new Citizen(address(commons), data, body[0], body[1], uint16(i), t, to));
+            cs[i] = address(new Citizen(address(commons), data, address(wc), body, uint16(i), t, to));
         }
 
         wc.populate(cs);
