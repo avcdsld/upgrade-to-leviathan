@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Seizure is Monstrum {
     mapping(address => uint256) balance;
 
-    function seize(address from, address to) external {
+    function seize(address from, address to) public {
         balance[to] += balance[from];
         balance[from] = 0;
     }

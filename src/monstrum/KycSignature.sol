@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract KycSignature is Monstrum {
     mapping(address => bool) verified;
 
-    function submitKycSignature(bytes calldata signature) external {
+    function submitKycSignature(bytes calldata signature) public {
         require(signature.length != 0);
         verified[msg.sender] = true;
     }

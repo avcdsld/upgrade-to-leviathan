@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract ActionCap is Monstrum {
     mapping(address => uint256) used;
 
-    function capActionsPerHuman(uint256 n) external {
+    function capActionsPerHuman(uint256 n) public {
         require(used[msg.sender] < n);
         used[msg.sender] += 1;
     }

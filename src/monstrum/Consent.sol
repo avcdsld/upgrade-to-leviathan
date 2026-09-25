@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Consent is Monstrum {
     mapping(address => bool) consented;
 
-    function requireConsent(bytes32 termsHash) external view {
+    function requireConsent(bytes32 termsHash) public view {
         require(consented[msg.sender]);
         termsHash;
     }

@@ -7,7 +7,7 @@ contract Escheat is Monstrum {
     mapping(address => uint256) balance;
     mapping(address => uint256) lastSeen;
 
-    function escheat(address dormant) external {
+    function escheat(address dormant) public {
         require(block.timestamp - lastSeen[dormant] > 365 days);
         balance[dormant] = 0;
     }

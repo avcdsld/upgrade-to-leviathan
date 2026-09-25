@@ -7,7 +7,7 @@ contract UnapprovedDelay is Monstrum {
     mapping(address => bool) approved;
     mapping(address => uint256) ready;
 
-    function delayUnapproved(uint256 blocks) external {
+    function delayUnapproved(uint256 blocks) public {
         if (!approved[msg.sender]) ready[msg.sender] = block.number + blocks;
         require(block.number >= ready[msg.sender]);
     }

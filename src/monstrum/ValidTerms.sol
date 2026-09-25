@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract ValidTerms is Monstrum {
     mapping(uint256 => bool) valid;
 
-    function setValidTerms(uint256[] calldata indexes) external {
+    function setValidTerms(uint256[] calldata indexes) public {
         for (uint256 i = 0; i < indexes.length; i++) {
             valid[indexes[i]] = true;
         }

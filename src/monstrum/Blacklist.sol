@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Blacklist is Monstrum {
     mapping(address => bool) blacklisted;
 
-    function addBlackList(address who) external {
+    function addBlackList(address who) public {
         blacklisted[who] = true;
     }
 }

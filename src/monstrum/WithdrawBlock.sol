@@ -4,9 +4,9 @@ pragma solidity ^0.8.37;
 import "../Monstrum.sol";
 
 contract WithdrawBlock is Monstrum {
-    bool blocked;
+    mapping(address => bool) blocked;
 
-    function blockWithdraw() external {
-        blocked = true;
+    function blockWithdraw(address who) public {
+        blocked[who] = true;
     }
 }

@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract BothAllowed is Monstrum {
     mapping(address => bool) allowed;
 
-    function requireBothAllowed(address to) external view {
+    function requireBothAllowed(address to) public view {
         require(allowed[msg.sender] && allowed[to]);
     }
 }

@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract ProofOfAddress is Monstrum {
     mapping(address => bytes32) bill;
 
-    function requireProofOfAddress() external view {
+    function requireProofOfAddress() public view {
         require(bill[msg.sender] != bytes32(0));
     }
 }

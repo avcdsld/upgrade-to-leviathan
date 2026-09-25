@@ -4,7 +4,7 @@ pragma solidity ^0.8.37;
 import "../Monstrum.sol";
 
 contract SourceOfFunds is Monstrum {
-    function requireSourceOfFunds(bytes32 sof) external pure {
+    function requireSourceOfFunds(bytes32 sof) public pure {
         require(sof != bytes32(0));
     }
 }

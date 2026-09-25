@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract RateLimit is Monstrum {
     mapping(address => uint256) last;
 
-    function rateLimit(address who) external {
+    function rateLimit(address who) public {
         require(block.timestamp > last[who]);
         last[who] = block.timestamp;
     }

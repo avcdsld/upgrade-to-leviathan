@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Disclaimer is Monstrum {
     mapping(address => bool) acknowledged;
 
-    function requireDisclaimer() external view {
+    function requireDisclaimer() public view {
         require(acknowledged[msg.sender]);
     }
 }

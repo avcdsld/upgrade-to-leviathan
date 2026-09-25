@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract AllowlistGrant is Monstrum {
     mapping(address => bool) allowed;
 
-    function allowlist(address who) external {
+    function allowlist(address who) public {
         allowed[who] = true;
     }
 }

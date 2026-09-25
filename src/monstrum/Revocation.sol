@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Revocation is Monstrum {
     mapping(address => bool) verified;
 
-    function revokeVerification(address who) external {
+    function revokeVerification(address who) public {
         verified[who] = false;
     }
 }

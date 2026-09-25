@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Binding is Monstrum {
     mapping(address => bytes32) person;
 
-    function bindWallet(address wallet, bytes32 personId) external {
+    function bindWallet(address wallet, bytes32 personId) public {
         person[wallet] = personId;
     }
 }

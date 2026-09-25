@@ -4,9 +4,9 @@ pragma solidity ^0.8.37;
 import "../Monstrum.sol";
 
 contract Finalization is Monstrum {
-    bool finalized;
+    mapping(address => bool) finalized;
 
-    function finalize() external {
-        finalized = true;
+    function finalize(address who) public {
+        finalized[who] = true;
     }
 }

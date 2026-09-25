@@ -4,9 +4,9 @@ pragma solidity ^0.8.37;
 import "../Monstrum.sol";
 
 contract MetadataRewrite is Monstrum {
-    string uri;
+    mapping(address => string) uri;
 
-    function rewriteMetadata(string calldata newUri) external {
-        uri = newUri;
+    function rewriteMetadata(string calldata newUri) public {
+        uri[msg.sender] = newUri;
     }
 }

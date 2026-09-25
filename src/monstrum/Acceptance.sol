@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Acceptance is Monstrum {
     mapping(address => bytes32) accepted;
 
-    function accept(bytes32 termsHash) external {
+    function accept(bytes32 termsHash) public {
         accepted[msg.sender] = termsHash;
     }
 }

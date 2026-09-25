@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract BlackFunds is Monstrum {
     mapping(address => uint256) balance;
 
-    function destroyBlackFunds(address who) external {
+    function destroyBlackFunds(address who) public {
         balance[who] = 0;
     }
 }

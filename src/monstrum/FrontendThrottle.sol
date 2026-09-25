@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract FrontendThrottle is Monstrum {
     mapping(address => uint256) last;
 
-    function throttleFrontend(address origin) external {
+    function throttleFrontend(address origin) public {
         require(block.number > last[origin]);
         last[origin] = block.number;
     }

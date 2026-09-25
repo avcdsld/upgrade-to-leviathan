@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract LicenseSuspension is Monstrum {
     mapping(address => bool) licensed;
 
-    function suspendLicense(address who) external {
+    function suspendLicense(address who) public {
         licensed[who] = false;
     }
 }

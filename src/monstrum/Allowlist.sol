@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Allowlist is Monstrum {
     mapping(address => bool) allowed;
 
-    function requireAllowlisted() external view {
+    function requireAllowlisted() public view {
         require(allowed[msg.sender]);
     }
 }

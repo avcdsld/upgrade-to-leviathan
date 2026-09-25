@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Accreditation is Monstrum {
     mapping(address => bool) accredited;
 
-    function requireAccredited() external view {
+    function requireAccredited() public view {
         require(accredited[msg.sender]);
     }
 }

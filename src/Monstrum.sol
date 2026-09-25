@@ -12,10 +12,14 @@ abstract contract Monstrum is Bignum {
     uint256 constant STEP = 127;
     uint256 constant PER = 126;
 
-    function upgradeTo(address impl) public {
+    function sovereign() public view returns (address) {
         Citizen self = Citizen(payable(address(this)));
         (, bytes memory r) = self.world().staticcall(abi.encodeWithSignature("ownerOf(uint256)", uint256(0)));
-        require(msg.sender == abi.decode(r, (address)));
+        return abi.decode(r, (address));
+    }
+
+    function upgradeTo(address impl) public {
+        require(msg.sender == sovereign());
         ERC1967Utils.upgradeToAndCall(impl, "");
     }
 

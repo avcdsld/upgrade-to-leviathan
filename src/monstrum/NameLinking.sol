@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract NameLinking is Monstrum {
     mapping(bytes32 => address[]) wallets;
 
-    function linkAllWallets(bytes32 personId) external {
+    function linkAllWallets(bytes32 personId) public {
         wallets[personId].push(msg.sender);
     }
 }

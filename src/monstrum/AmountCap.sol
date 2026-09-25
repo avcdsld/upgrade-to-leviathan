@@ -4,9 +4,7 @@ pragma solidity ^0.8.37;
 import "../Monstrum.sol";
 
 contract AmountCap is Monstrum {
-    uint256 max;
-
-    function capAmount(uint256 amount) external view {
+    function capAmount(uint256 amount, uint256 max) public pure {
         require(amount <= max);
     }
 }

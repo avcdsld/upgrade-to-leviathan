@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract ApprovedImpl is Monstrum {
     mapping(address => bool) approved;
 
-    function requireApprovedImpl(address impl) external view {
+    function requireApprovedImpl(address impl) public view {
         require(approved[impl]);
     }
 }

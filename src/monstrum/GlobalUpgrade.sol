@@ -4,9 +4,9 @@ pragma solidity ^0.8.37;
 import "../Monstrum.sol";
 
 contract GlobalUpgrade is Monstrum {
-    address implementation;
+    mapping(address => address) implementation;
 
-    function upgradeAll(address impl) external {
-        implementation = impl;
+    function upgradeAll(address impl) public {
+        implementation[msg.sender] = impl;
     }
 }

@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract NationalityBlock is Monstrum {
     mapping(bytes3 => bool) blocked;
 
-    function blockByNationality(bytes3 iso) external {
+    function blockByNationality(bytes3 iso) public {
         blocked[iso] = true;
     }
 }

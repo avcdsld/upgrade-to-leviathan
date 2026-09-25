@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract DailyCap is Monstrum {
     mapping(address => uint256) spentToday;
 
-    function capDaily(address who, uint256 max) external view {
+    function capDaily(address who, uint256 max) public view {
         require(spentToday[who] <= max);
     }
 }

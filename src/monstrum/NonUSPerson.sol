@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract NonUSPerson is Monstrum {
     mapping(address => bool) usPerson;
 
-    function requireNotUSPerson() external view {
+    function requireNotUSPerson() public view {
         require(!usPerson[msg.sender]);
     }
 }

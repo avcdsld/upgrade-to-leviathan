@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract License is Monstrum {
     mapping(address => bool) licensed;
 
-    function requireLicense() external view {
+    function requireLicense() public view {
         require(licensed[msg.sender]);
     }
 }

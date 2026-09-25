@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract FiuReport is Monstrum {
     event Reported(address who, uint256 amount);
 
-    function reportToFIU(address who, uint256 amount) external {
+    function reportToFIU(address who, uint256 amount) public {
         emit Reported(who, amount);
     }
 }

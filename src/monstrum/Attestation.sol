@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Attestation is Monstrum {
     mapping(address => bool) attested;
 
-    function attestIdentity(address who) external {
+    function attestIdentity(address who) public {
         attested[who] = true;
     }
 }

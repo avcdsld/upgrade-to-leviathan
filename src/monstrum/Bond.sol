@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Bond is Monstrum {
     mapping(address => uint256) posted;
 
-    function requireBonded(uint256 min) external view {
+    function requireBonded(uint256 min) public view {
         require(posted[msg.sender] >= min);
     }
 }

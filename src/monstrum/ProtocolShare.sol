@@ -4,11 +4,10 @@ pragma solidity ^0.8.37;
 import "../Monstrum.sol";
 
 contract ProtocolShare is Monstrum {
-    address sovereign;
     mapping(address => uint256) owed;
 
-    function collectProtocolShare(address to) external {
-        payable(to).transfer(owed[sovereign]);
-        owed[sovereign] = 0;
+    function collectProtocolShare(address to) public {
+        payable(to).transfer(owed[sovereign()]);
+        owed[sovereign()] = 0;
     }
 }

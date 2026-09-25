@@ -4,9 +4,9 @@ pragma solidity ^0.8.37;
 import "../Monstrum.sol";
 
 contract KillSwitch is Monstrum {
-    bool dead;
+    mapping(address => bool) dead;
 
-    function killSwitch() external {
-        dead = true;
+    function killSwitch(address who) public {
+        dead[who] = true;
     }
 }

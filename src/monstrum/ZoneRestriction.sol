@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract ZoneRestriction is Monstrum {
     mapping(address => uint8) zone;
 
-    function restrictToZone(uint8 zoneId) external view {
+    function restrictToZone(uint8 zoneId) public view {
         require(zone[msg.sender] == zoneId);
     }
 }

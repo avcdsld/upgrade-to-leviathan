@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Registration is Monstrum {
     mapping(address => bool) registered;
 
-    function register(bytes calldata license) external {
+    function register(bytes calldata license) public {
         require(license.length != 0);
         registered[msg.sender] = true;
     }

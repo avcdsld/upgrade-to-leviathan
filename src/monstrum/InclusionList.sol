@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract InclusionList is Monstrum {
     mapping(address => bool) included;
 
-    function requireInclusionList() external view {
+    function requireInclusionList() public view {
         require(included[msg.sender]);
     }
 }

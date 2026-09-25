@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract DateOfBirth is Monstrum {
     mapping(address => uint64) born;
 
-    function requireDateOfBirth() external view {
+    function requireDateOfBirth() public view {
         require(born[msg.sender] != 0);
     }
 }

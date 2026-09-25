@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract SanctionedCountry is Monstrum {
     mapping(bytes2 => bool) restricted;
 
-    function blockSanctionedCountry(bytes2 iso) external {
+    function blockSanctionedCountry(bytes2 iso) public {
         restricted[iso] = true;
     }
 }

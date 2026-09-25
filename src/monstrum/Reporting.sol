@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Reporting is Monstrum {
     event Report(address who, uint256 amount);
 
-    function emitReport(address who, uint256 amount) external {
+    function emitReport(address who, uint256 amount) public {
         emit Report(who, amount);
     }
 }

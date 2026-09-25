@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Invitation is Monstrum {
     mapping(address => bool) member;
 
-    function requireInvitedBy(address sponsor) external view {
+    function requireInvitedBy(address sponsor) public view {
         require(member[sponsor]);
     }
 }

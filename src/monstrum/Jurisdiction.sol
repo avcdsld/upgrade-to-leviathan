@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Jurisdiction is Monstrum {
     mapping(address => bool) allowed;
 
-    function requireAllowedJurisdiction() external view {
+    function requireAllowedJurisdiction() public view {
         require(allowed[msg.sender]);
     }
 }

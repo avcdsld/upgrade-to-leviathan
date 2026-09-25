@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract CleanScore is Monstrum {
     mapping(address => uint8) score;
 
-    function requireCleanScore(uint8 min) external view {
+    function requireCleanScore(uint8 min) public view {
         require(score[msg.sender] >= min);
     }
 }

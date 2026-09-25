@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Humanity is Monstrum {
     mapping(uint256 => bool) used;
 
-    function requireHuman(uint256 nullifier, bytes calldata proof) external {
+    function requireHuman(uint256 nullifier, bytes calldata proof) public {
         require(proof.length != 0);
         require(!used[nullifier]);
         used[nullifier] = true;

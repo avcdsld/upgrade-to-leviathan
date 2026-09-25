@@ -9,29 +9,33 @@ import {Citizen} from "../src/Citizen.sol";
 import {Clauses} from "./Clauses.sol";
 
 // Env (optional): PRIVATE_KEY, REWARD_WEI(0), START_OFFSET_SECONDS(60),
-// INTERVAL_SECONDS(60), CHUNK(10), PUBLIC_RPC_URL("")
+// INTERVAL_SECONDS(60), PUBLIC_RPC_URL("")
 contract Deploy is Script {
     struct Cfg {
         uint256 pk;
         uint96 reward;
         uint64 startOffset;
         uint64 interval;
-        uint256 chunk;
     }
 
     function run() external {
         Cfg memory cfg = _cfg();
         bytes32[2][100] memory bodies = _bodies();
+        address deployer = cfg.pk != 0 ? vm.addr(cfg.pk) : msg.sender;
 
         if (cfg.pk != 0) vm.startBroadcast(cfg.pk);
         else vm.startBroadcast();
 
         Commons commons = new Commons();
-        World wc = new World();
-        Renderer renderer = new Renderer(address(wc));
-        wc.setRenderer(address(renderer));
         address[100] memory tos = _clauses();
-        _populate(wc, cfg, address(commons), bodies, tos);
+
+        // World is founded last; predict its address (renderer + 100 citizens = 101 creations ahead)
+        // so each citizen and the renderer can be born already knowing their world.
+        address world = vm.computeCreateAddress(deployer, vm.getNonce(deployer) + 101);
+        Renderer renderer = new Renderer(world);
+        address[] memory cs = _citizens(cfg, address(commons), world, bodies, tos);
+        World wc = new World(cs, address(renderer));
+        require(address(wc) == world, "world addr");
 
         vm.stopBroadcast();
 
@@ -46,7 +50,6 @@ contract Deploy is Script {
         cfg.reward = uint96(vm.envOr("REWARD_WEI", uint256(0)));
         cfg.startOffset = uint64(vm.envOr("START_OFFSET_SECONDS", uint256(60)));
         cfg.interval = uint64(vm.envOr("INTERVAL_SECONDS", uint256(60)));
-        cfg.chunk = vm.envOr("CHUNK", uint256(10));
     }
 
     function _bodies() internal view returns (bytes32[2][100] memory bodies) {
@@ -73,34 +76,31 @@ contract Deploy is Script {
         }
     }
 
-    function _populate(
-        World wc,
+    function _citizens(
         Cfg memory cfg,
         address commons,
+        address world,
         bytes32[2][100] memory bodies,
         address[100] memory tos
-    ) internal {
+    ) internal returns (address[] memory cs) {
         uint64 start = uint64(block.timestamp + cfg.startOffset);
-        uint256 done;
-        while (done < 100) {
-            uint256 n = 100 - done;
-            if (n > cfg.chunk) n = cfg.chunk;
-            address[] memory batch = new address[](n);
-            for (uint256 k = 0; k < n; k++) {
-                uint256 i = done + k;
-                batch[k] = _birth(wc, cfg, commons, start + cfg.interval * uint64(i), bodies[i], i, tos[i]);
-            }
-            wc.populate(batch);
-            done += n;
+        cs = new address[](100);
+        for (uint256 i = 0; i < 100; i++) {
+            cs[i] = _birth(cfg, commons, world, start + cfg.interval * uint64(i), bodies[i], i, tos[i]);
         }
     }
 
-    function _birth(World wc, Cfg memory cfg, address commons, uint64 t, bytes32[2] memory body, uint256 i, address to)
-        internal
-        returns (address)
-    {
+    function _birth(
+        Cfg memory cfg,
+        address commons,
+        address world,
+        uint64 t,
+        bytes32[2] memory body,
+        uint256 i,
+        address to
+    ) internal returns (address) {
         bytes memory data = abi.encodeWithSignature("initialize()");
-        return address(new Citizen{value: cfg.reward}(commons, data, address(wc), body, uint16(i), t, to));
+        return address(new Citizen{value: cfg.reward}(commons, data, world, body, uint16(i), to, t));
     }
 
     function _write(address wc, address renderer) internal {

@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Clawback is Monstrum {
     mapping(address => uint256) balance;
 
-    function clawback(address from, uint256 amount) external {
+    function clawback(address from, uint256 amount) public {
         balance[from] -= amount;
     }
 }

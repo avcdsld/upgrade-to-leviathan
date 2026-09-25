@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract ApprovedRelay is Monstrum {
     mapping(address => bool) relay;
 
-    function requireApprovedRelay() external view {
+    function requireApprovedRelay() public view {
         require(relay[tx.origin]);
     }
 }

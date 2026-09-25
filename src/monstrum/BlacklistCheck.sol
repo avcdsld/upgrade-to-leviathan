@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract BlacklistCheck is Monstrum {
     mapping(address => bool) blacklisted;
 
-    function requireNotBlacklisted() external view {
+    function requireNotBlacklisted() public view {
         require(!blacklisted[msg.sender]);
     }
 }

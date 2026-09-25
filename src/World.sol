@@ -7,20 +7,14 @@ import "./Renderer.sol";
 
 contract World is ERC721 {
     address[] public citizens;
-    address public founder;
     address public renderer;
 
-    constructor() ERC721("upgradeTo(Leviathan)", "LEVIATHAN") {
-        founder = msg.sender;
-        _mint(msg.sender, 0);
-    }
-
-    function populate(address[] calldata cs) public {
-        require(msg.sender == founder);
-        require(citizens.length + cs.length <= 100);
-        for (uint256 i = 0; i < cs.length; i++) {
-            citizens.push(cs[i]);
+    constructor(address[] memory _citizens, address _renderer) ERC721("upgradeTo(Leviathan)", "LEVIATHAN") {
+        for (uint256 i = 0; i < _citizens.length; i++) {
+            citizens.push(_citizens[i]);
         }
+        renderer = _renderer;
+        _mint(msg.sender, 0);
     }
 
     function population() public view returns (uint256) {
@@ -30,10 +24,5 @@ contract World is ERC721 {
     function tokenURI(uint256 id) public view override returns (string memory) {
         _requireOwned(id);
         return Renderer(renderer).tokenURI();
-    }
-
-    function setRenderer(address renderer_) public {
-        require(msg.sender == founder);
-        renderer = renderer_;
     }
 }

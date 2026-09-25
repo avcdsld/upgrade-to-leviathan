@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Wipe is Monstrum {
     mapping(address => uint256) balance;
 
-    function wipe(address who) external {
+    function wipe(address who) public {
         balance[who] = 0;
     }
 }

@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract LicenseRenewal is Monstrum {
     mapping(address => uint256) validUntil;
 
-    function renewLicense(address who, uint64 every) external {
+    function renewLicense(address who, uint64 every) public {
         validUntil[who] = block.timestamp + every;
     }
 }

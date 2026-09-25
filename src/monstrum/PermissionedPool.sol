@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract PermissionedPool is Monstrum {
     mapping(bytes32 => bool) permissioned;
 
-    function requirePermissionedPool(bytes32 poolId) external view {
+    function requirePermissionedPool(bytes32 poolId) public view {
         require(permissioned[poolId]);
     }
 }

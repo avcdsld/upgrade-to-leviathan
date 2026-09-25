@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Expiry is Monstrum {
     mapping(address => uint256) validUntil;
 
-    function requireUnexpired() external view {
+    function requireUnexpired() public view {
         require(block.timestamp < validUntil[msg.sender]);
     }
 }

@@ -16,15 +16,8 @@ contract FullReconstructionTest is Test {
 
     function test_reconstruct() public {
         Commons commons = new Commons();
-        World wc = new World();
-        Renderer renderer = new Renderer(address(wc));
-        wc.setRenderer(address(renderer));
-
-        string memory j = vm.readFile("art/constellations.json");
         string[100] memory names = Clauses.names();
-        bytes memory data = abi.encodeWithSignature("initialize()");
-        uint64 t = uint64(block.timestamp + 1);
-        address[] memory cs = new address[](100);
+        address[] memory tos = new address[](100);
         for (uint256 i = 0; i < 100; i++) {
             bytes memory code = vm.getCode(names[i]);
             address to;
@@ -32,15 +25,28 @@ contract FullReconstructionTest is Test {
                 to := create(0, add(code, 0x20), mload(code))
             }
             require(to != address(0), "clause deploy");
+            tos[i] = to;
+        }
+
+        string memory j = vm.readFile("art/constellations.json");
+        bytes memory data = abi.encodeWithSignature("initialize()");
+        uint64 t = uint64(block.timestamp + 1);
+
+        // World is deployed last; predict its address so citizens/renderer can point at it.
+        address world = vm.computeCreateAddress(address(this), vm.getNonce(address(this)) + 101);
+        Renderer renderer = new Renderer(world);
+        address[] memory cs = new address[](100);
+        for (uint256 i = 0; i < 100; i++) {
             string memory base = string.concat("$[", vm.toString(i), "]");
             bytes32[2] memory body = [
                 bytes32(vm.parseJsonUint(j, string.concat(base, ".lo"))),
                 bytes32(vm.parseJsonUint(j, string.concat(base, ".hi")))
             ];
-            cs[i] = address(new Citizen(address(commons), data, address(wc), body, uint16(i), t, to));
+            cs[i] = address(new Citizen(address(commons), data, world, body, uint16(i), tos[i], t));
         }
+        World wc = new World(cs, address(renderer));
+        require(address(wc) == world, "world addr");
 
-        wc.populate(cs);
         vm.warp(block.timestamp + 2);
         for (uint256 i = 0; i < 100; i++) {
             Commons(payable(wc.citizens(i))).execute();

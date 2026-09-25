@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Residence is Monstrum {
     mapping(address => string) residence;
 
-    function requireResidence() external view {
+    function requireResidence() public view {
         require(bytes(residence[msg.sender]).length != 0);
     }
 }

@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract CoolingOff is Monstrum {
     mapping(address => uint256) requestedAt;
 
-    function requireCoolingOff(uint256 period) external view {
+    function requireCoolingOff(uint256 period) public view {
         require(block.timestamp >= requestedAt[msg.sender] + period);
     }
 }

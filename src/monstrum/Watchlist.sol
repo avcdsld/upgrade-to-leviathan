@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Watchlist is Monstrum {
     mapping(address => bool) watched;
 
-    function watchlist(address who) external {
+    function watchlist(address who) public {
         watched[who] = true;
     }
 }

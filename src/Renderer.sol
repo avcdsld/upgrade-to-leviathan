@@ -8,70 +8,9 @@ import "@openzeppelin/contracts/utils/Strings.sol";
 contract Renderer {
     World public world;
 
-    constructor(address world_) {
-        world = World(world_);
-    }
-
     uint256 constant WIDTH = 140;
     uint256 constant HEIGHT = 90;
     uint256 constant SIZE = 12600;
-
-    function sketchOf(uint256 i) public view returns (bytes memory sk) {
-        (bool ok, bytes memory ret) = world.citizens(i).staticcall(abi.encodeWithSignature("sketch()"));
-        require(ok);
-        sk = abi.decode(ret, (bytes));
-    }
-
-    function render() public view returns (string memory) {
-        bytes memory grid = new bytes(SIZE);
-        for (uint256 i = 0; i < SIZE; i++) {
-            grid[i] = 0x20;
-        }
-
-        uint256 n = world.population();
-        for (uint256 i = 0; i < n; i++) {
-            try this.sketchOf(i) returns (bytes memory sk) {
-                for (uint256 k = 0; k + 2 < sk.length; k += 3) {
-                    uint256 p = (uint256(uint8(sk[k])) << 8) | uint8(sk[k + 1]);
-                    if (p < SIZE) grid[p] = sk[k + 2];
-                }
-            } catch {}
-        }
-
-        uint256 stride = WIDTH + 1;
-        bytes memory out = new bytes(HEIGHT * stride);
-        for (uint256 y = 0; y < HEIGHT; y++) {
-            for (uint256 x = 0; x < WIDTH; x++) {
-                out[y * stride + x] = grid[y * WIDTH + x];
-            }
-            out[y * stride + WIDTH] = 0x0a;
-        }
-        return string(out);
-    }
-
-    function image() public view returns (string memory) {
-        bytes memory canvas = bytes(render());
-        uint256 stride = WIDTH + 1;
-        string memory rows = "";
-        for (uint256 y = 0; y < HEIGHT; y++) {
-            bytes memory line = new bytes(WIDTH);
-            for (uint256 x = 0; x < WIDTH; x++) {
-                line[x] = canvas[y * stride + x];
-            }
-            rows = string.concat(rows, "<tspan x='0' dy='1em'>", string(line), "</tspan>");
-        }
-        string memory svg = string.concat(
-            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ",
-            Strings.toString(WIDTH * 6),
-            " ",
-            Strings.toString(HEIGHT * 10),
-            "' preserveAspectRatio='xMidYMid meet'><rect width='100%' height='100%' fill='#000'/>",
-            "<text x='0' y='0' font-family='monospace' font-size='10' fill='#f4f4f4' xml:space='preserve'>",
-            rows,
-            "</text></svg>"
-        );
-        return string.concat("data:image/svg+xml;base64,", Base64.encode(bytes(svg)));
-    }
 
     string constant HEAD =
         "<!doctype html>\n"
@@ -155,6 +94,67 @@ contract Renderer {
         "</body>\n"
         "</html>";
 
+    constructor(address w) {
+        world = World(w);
+    }
+
+    function render() public view returns (string memory) {
+        bytes memory grid = new bytes(SIZE);
+        for (uint256 i = 0; i < SIZE; i++) {
+            grid[i] = 0x20;
+        }
+
+        uint256 n = world.population();
+        for (uint256 i = 0; i < n; i++) {
+            try this.sketchOf(i) returns (bytes memory sk) {
+                for (uint256 k = 0; k + 2 < sk.length; k += 3) {
+                    uint256 p = (uint256(uint8(sk[k])) << 8) | uint8(sk[k + 1]);
+                    if (p < SIZE) grid[p] = sk[k + 2];
+                }
+            } catch {}
+        }
+
+        uint256 stride = WIDTH + 1;
+        bytes memory out = new bytes(HEIGHT * stride);
+        for (uint256 y = 0; y < HEIGHT; y++) {
+            for (uint256 x = 0; x < WIDTH; x++) {
+                out[y * stride + x] = grid[y * WIDTH + x];
+            }
+            out[y * stride + WIDTH] = 0x0a;
+        }
+        return string(out);
+    }
+
+    function sketchOf(uint256 i) public view returns (bytes memory sk) {
+        (bool ok, bytes memory ret) = world.citizens(i).staticcall(abi.encodeWithSignature("sketch()"));
+        require(ok);
+        sk = abi.decode(ret, (bytes));
+    }
+
+    function image() public view returns (string memory) {
+        bytes memory canvas = bytes(render());
+        uint256 stride = WIDTH + 1;
+        string memory rows = "";
+        for (uint256 y = 0; y < HEIGHT; y++) {
+            bytes memory line = new bytes(WIDTH);
+            for (uint256 x = 0; x < WIDTH; x++) {
+                line[x] = canvas[y * stride + x];
+            }
+            rows = string.concat(rows, "<tspan x='0' dy='1em'>", string(line), "</tspan>");
+        }
+        string memory svg = string.concat(
+            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ",
+            Strings.toString(WIDTH * 6),
+            " ",
+            Strings.toString(HEIGHT * 10),
+            "' preserveAspectRatio='xMidYMid meet'><rect width='100%' height='100%' fill='#000'/>",
+            "<text x='0' y='0' font-family='monospace' font-size='10' fill='#f4f4f4' xml:space='preserve'>",
+            rows,
+            "</text></svg>"
+        );
+        return string.concat("data:image/svg+xml;base64,", Base64.encode(bytes(svg)));
+    }
+
     function animation() public view returns (string memory) {
         string memory html = string.concat(HEAD, render(), TAIL);
         return string.concat("data:text/html;base64,", Base64.encode(bytes(html)));
@@ -162,13 +162,12 @@ contract Renderer {
 
     function tokenURI() external view returns (string memory) {
         string memory json = string.concat(
-            '{"name":"upgradeTo(Leviathan)",',
+            '{',
+            '"name":"upgradeTo(Leviathan)",',
             '"description":"Commons.upgradeTo(Leviathan)",',
-            '"image":"',
-            image(),
-            '","animation_url":"',
-            animation(),
-            '"}'
+            '"image":"', image(),
+            '","animation_url":"', animation(), '"',
+            '}'
         );
         return string.concat("data:application/json;base64,", Base64.encode(bytes(json)));
     }

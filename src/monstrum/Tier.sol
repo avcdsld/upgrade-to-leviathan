@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Tier is Monstrum {
     mapping(address => uint8) level;
 
-    function requireVerifiedLevel(uint8 tier) external view {
+    function requireVerifiedLevel(uint8 tier) public view {
         require(level[msg.sender] >= tier);
     }
 }

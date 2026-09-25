@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract MixerTaint is Monstrum {
     mapping(address => bool) tainted;
 
-    function flagMixerTaint(address who) external {
+    function flagMixerTaint(address who) public {
         tainted[who] = true;
     }
 }

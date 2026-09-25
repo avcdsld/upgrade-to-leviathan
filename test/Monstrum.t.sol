@@ -22,32 +22,47 @@ contract MonstrumTest is Test {
 
     function setUp() public {
         vm.deal(address(this), 100 ether);
-        commons = new Commons();
-        wc = new World();
-        renderer = new Renderer(address(wc));
-        wc.setRenderer(address(renderer));
-
         string memory j = vm.readFile("art/constellations.json");
         baseTime = uint64(block.timestamp + 100);
+
+        commons = new Commons();
+        address[] memory tos = new address[](3);
+        tos[0] = address(new Kyc());
+        tos[1] = address(new Sanctions());
+        tos[2] = address(new Finalization());
+
+        // World is deployed last; predict its address so citizens/renderer can point at it.
+        address world = vm.computeCreateAddress(address(this), vm.getNonce(address(this)) + 4);
+        renderer = new Renderer(world);
         address[] memory cs = new address[](3);
-        cs[0] = _citizen(j, 0, address(new Kyc()));
-        cs[1] = _citizen(j, 1, address(new Sanctions()));
-        cs[2] = _citizen(j, 2, address(new Finalization()));
-        wc.populate(cs);
+        for (uint256 i = 0; i < 3; i++) {
+            cs[i] = _citizen(j, i, world, tos[i]);
+        }
+        wc = new World(cs, address(renderer));
+        require(address(wc) == world, "world addr");
     }
 
-    function _citizen(string memory j, uint256 i, address to) internal returns (address) {
+    function _citizen(string memory j, uint256 i, address world, address to) internal returns (address) {
         bytes32[2] memory body = [
             bytes32(vm.parseJsonUint(j, string.concat("$[", vm.toString(i), "].lo"))),
             bytes32(vm.parseJsonUint(j, string.concat("$[", vm.toString(i), "].hi")))
         ];
         uint64 t = baseTime + INTERVAL * uint64(i);
         bytes memory data = abi.encodeWithSignature("initialize()");
-        return address(new Citizen{value: BOUNTY}(address(commons), data, address(wc), body, uint16(i), t, to));
+        return address(new Citizen{value: BOUNTY}(address(commons), data, world, body, uint16(i), to, t));
     }
 
     function _proxy(uint256 id) internal view returns (Citizen) {
         return Citizen(payable(wc.citizens(id)));
+    }
+
+    function _impl(address proxy) internal view returns (address) {
+        bytes32 slot = 0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc;
+        return address(uint160(uint256(vm.load(proxy, slot))));
+    }
+
+    function _executed(Citizen c) internal view returns (bool) {
+        return _impl(address(c)) == c.to();
     }
 
     function test_Citizen_carriesBody() public view {
@@ -77,7 +92,7 @@ contract MonstrumTest is Test {
         vm.warp(baseTime + INTERVAL * 0 + 1);
         Commons(payable(address(c))).execute();
 
-        assertTrue(c.executed());
+        assertTrue(_executed(c));
         assertEq(c.body(0), n);
         assertEq(c.body(1), s);
         vm.expectRevert();
@@ -91,11 +106,11 @@ contract MonstrumTest is Test {
         vm.warp(t - 1);
         vm.expectRevert();
         Commons(payable(address(c))).execute();
-        assertFalse(c.executed());
+        assertFalse(_executed(c));
 
         vm.warp(t);
         Commons(payable(address(c))).execute();
-        assertTrue(c.executed());
+        assertTrue(_executed(c));
     }
 
     function test_MintedAtFounding() public {
@@ -103,7 +118,7 @@ contract MonstrumTest is Test {
         for (uint256 id = 0; id < 3; id++) {
             vm.warp(baseTime + INTERVAL * id + 1);
             Commons(payable(wc.citizens(id))).execute();
-            assertTrue(_proxy(id).executed());
+            assertTrue(_executed(_proxy(id)));
         }
     }
 
@@ -113,7 +128,7 @@ contract MonstrumTest is Test {
         vm.warp(baseTime + 1);
         vm.prank(address(0xBEEF));
         Commons(payable(address(c))).execute();
-        assertTrue(c.executed());
+        assertTrue(_executed(c));
 
         address a = address(new Finalization());
         address b = address(new Kyc());
@@ -134,11 +149,6 @@ contract MonstrumTest is Test {
         vm.prank(address(0xBEEF));
         Kyc(payable(address(c))).upgradeTo(d);
         assertEq(_impl(address(c)), d);
-    }
-
-    function _impl(address proxy) internal view returns (address) {
-        bytes32 slot = 0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc;
-        return address(uint160(uint256(vm.load(proxy, slot))));
     }
 
     receive() external payable {}

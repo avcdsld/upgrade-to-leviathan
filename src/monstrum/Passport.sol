@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Passport is Monstrum {
     mapping(address => string) number;
 
-    function requirePassportNumber() external view {
+    function requirePassportNumber() public view {
         require(bytes(number[msg.sender]).length != 0);
     }
 }

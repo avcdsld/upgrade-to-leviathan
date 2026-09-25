@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Freeze is Monstrum {
     mapping(address => bool) frozen;
 
-    function freeze(address who) external {
+    function freeze(address who) public {
         frozen[who] = true;
     }
 }

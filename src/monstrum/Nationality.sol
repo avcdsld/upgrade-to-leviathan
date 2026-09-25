@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Nationality is Monstrum {
     mapping(address => bytes2) nationality;
 
-    function requireNationality() external view {
+    function requireNationality() public view {
         require(nationality[msg.sender] != bytes2(0));
     }
 }

@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Sanctions is Monstrum {
     mapping(address => bool) sanctioned;
 
-    function requireNotSanctioned() external view {
+    function requireNotSanctioned() public view {
         require(!sanctioned[msg.sender]);
     }
 }

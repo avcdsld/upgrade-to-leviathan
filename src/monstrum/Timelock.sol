@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Timelock is Monstrum {
     mapping(address => uint256) unlockAt;
 
-    function timelock(uint256 delay) external {
+    function timelock(uint256 delay) public {
         if (unlockAt[msg.sender] == 0) unlockAt[msg.sender] = block.timestamp + delay;
         require(block.timestamp >= unlockAt[msg.sender]);
     }

@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract CounterpartyScreening is Monstrum {
     mapping(address => bool) sanctioned;
 
-    function screenCounterparty(address to) external view {
+    function screenCounterparty(address to) public view {
         require(!sanctioned[to]);
     }
 }

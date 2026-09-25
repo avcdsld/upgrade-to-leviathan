@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract ExitVisa is Monstrum {
     mapping(address => bool) granted;
 
-    function requireExitVisa() external view {
+    function requireExitVisa() public view {
         require(granted[msg.sender]);
     }
 }

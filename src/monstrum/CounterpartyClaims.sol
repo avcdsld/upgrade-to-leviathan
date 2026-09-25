@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract CounterpartyClaims is Monstrum {
     mapping(address => bool) verified;
 
-    function requireCounterpartyClaims(address to) external view {
+    function requireCounterpartyClaims(address to) public view {
         require(verified[to]);
     }
 }

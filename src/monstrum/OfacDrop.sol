@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract OfacDrop is Monstrum {
     mapping(address => bool) sanctioned;
 
-    function dropIfOfac(bytes calldata) external view {
+    function dropIfOfac(bytes calldata) public view {
         require(!sanctioned[msg.sender]);
     }
 }

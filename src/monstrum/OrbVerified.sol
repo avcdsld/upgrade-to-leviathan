@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract OrbVerified is Monstrum {
     mapping(address => bool) scanned;
 
-    function requireOrbVerified() external view {
+    function requireOrbVerified() public view {
         require(scanned[msg.sender]);
     }
 }

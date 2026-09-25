@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract BehaviorScore is Monstrum {
     mapping(address => uint256) score;
 
-    function scoreBehavior(address who) external {
+    function scoreBehavior(address who) public {
         score[who] += 1;
     }
 }

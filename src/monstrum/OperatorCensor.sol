@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract OperatorCensor is Monstrum {
     mapping(address => bool) filtered;
 
-    function censorOperator(address operator) external {
+    function censorOperator(address operator) public {
         filtered[operator] = true;
     }
 }

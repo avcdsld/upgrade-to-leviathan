@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract HeuristicBlacklist is Monstrum {
     mapping(bytes32 => bool) filtered;
 
-    function blacklistByHeuristic(bytes32 pattern) external {
+    function blacklistByHeuristic(bytes32 pattern) public {
         filtered[pattern] = true;
     }
 }

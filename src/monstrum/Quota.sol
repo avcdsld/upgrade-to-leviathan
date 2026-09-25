@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Quota is Monstrum {
     mapping(address => uint256) remaining;
 
-    function quota(address who, uint256 amount) external {
+    function quota(address who, uint256 amount) public {
         require(remaining[who] >= amount);
         remaining[who] -= amount;
     }

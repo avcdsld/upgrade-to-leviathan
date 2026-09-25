@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract GovId is Monstrum {
     mapping(address => bytes32) id;
 
-    function requireGovId() external view {
+    function requireGovId() public view {
         require(id[msg.sender] != bytes32(0));
     }
 }

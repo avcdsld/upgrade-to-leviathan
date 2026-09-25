@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract UniqueHuman is Monstrum {
     mapping(address => bool) counted;
 
-    function requireUniqueHuman() external {
+    function requireUniqueHuman() public {
         require(!counted[msg.sender]);
         counted[msg.sender] = true;
     }

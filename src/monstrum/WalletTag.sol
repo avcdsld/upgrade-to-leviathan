@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract WalletTag is Monstrum {
     mapping(address => bytes32) tag;
 
-    function tagWallet(address who, bytes32 label) external {
+    function tagWallet(address who, bytes32 label) public {
         tag[who] = label;
     }
 }

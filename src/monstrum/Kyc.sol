@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract Kyc is Monstrum {
     mapping(address => bool) verified;
 
-    function requireKyc() external view {
+    function requireKyc() public view {
         require(verified[msg.sender]);
     }
 }

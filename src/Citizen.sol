@@ -8,26 +8,22 @@ contract Citizen is ERC1967Proxy {
     address public world;
     bytes32[2] public body;
     uint16 public index;
-    uint64 public opensAt;
     address public to;
+    uint64 public opensAt;
 
     constructor(
         address commons,
         bytes memory data,
-        address world_,
-        bytes32[2] memory body_,
-        uint16 index_,
-        uint64 opensAt_,
-        address to_
+        address _world,
+        bytes32[2] memory _body,
+        uint16 _index,
+        address _to,
+        uint64 _opensAt
     ) payable ERC1967Proxy(commons, data) {
-        world = world_;
-        body = body_;
-        index = index_;
-        opensAt = opensAt_;
-        to = to_;
-    }
-
-    function executed() public view returns (bool) {
-        return ERC1967Utils.getImplementation() == to;
+        world = _world;
+        body = _body;
+        index = _index;
+        to = _to;
+        opensAt = _opensAt;
     }
 }

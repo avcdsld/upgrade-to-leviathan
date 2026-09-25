@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract LegalName is Monstrum {
     mapping(address => string) name;
 
-    function requireLegalName() external view {
+    function requireLegalName() public view {
         require(bytes(name[msg.sender]).length != 0);
     }
 }

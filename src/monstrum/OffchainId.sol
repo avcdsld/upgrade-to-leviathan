@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract OffchainId is Monstrum {
     mapping(address => bytes32) nationalId;
 
-    function linkOffchainId(bytes32 id) external {
+    function linkOffchainId(bytes32 id) public {
         nationalId[msg.sender] = id;
     }
 }

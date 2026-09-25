@@ -4,9 +4,9 @@ pragma solidity ^0.8.37;
 import "../Monstrum.sol";
 
 contract Pause is Monstrum {
-    bool paused;
+    mapping(address => bool) paused;
 
-    function pause() external {
-        paused = true;
+    function pause(address who) public {
+        paused[who] = true;
     }
 }

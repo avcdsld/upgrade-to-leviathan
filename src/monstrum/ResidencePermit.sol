@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract ResidencePermit is Monstrum {
     mapping(address => bool) resident;
 
-    function requireResidencePermit() external view {
+    function requireResidencePermit() public view {
         require(resident[msg.sender]);
     }
 }

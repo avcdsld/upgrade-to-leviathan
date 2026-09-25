@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract HumanityRevocation is Monstrum {
     mapping(uint256 => bool) revoked;
 
-    function revokeHumanity(uint256 nullifier) external {
+    function revokeHumanity(uint256 nullifier) public {
         revoked[nullifier] = true;
     }
 }

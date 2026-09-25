@@ -6,7 +6,7 @@ import "../Monstrum.sol";
 contract ClaimTopic is Monstrum {
     mapping(uint256 => bool) required;
 
-    function requireClaimTopic(uint256 topic) external {
+    function requireClaimTopic(uint256 topic) public {
         required[topic] = true;
     }
 }
