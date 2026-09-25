@@ -3,12 +3,12 @@ pragma solidity ^0.8.37;
 
 import "@openzeppelin/contracts/proxy/ERC1967/ERC1967Utils.sol";
 import "./Citizen.sol";
+import "./Bignum.sol";
 
-abstract contract Monstrum {
+abstract contract Monstrum is Bignum {
     bytes constant GLYPHS = " .-+#";
     uint256 constant SIZE = 12600;
     uint256 constant INV = 4663;
-    uint256 constant MASK = 0xffffffffffffffff;
     uint256 constant STEP = 127;
     uint256 constant PER = 126;
 
@@ -65,44 +65,8 @@ abstract contract Monstrum {
         out = new bytes(126);
         for (uint256 j = 0; j < 126; j++) {
             uint256 d;
-            (r, d) = divSmall(r, 5);
+            (r, d) = div(r, 5);
             out[j] = GLYPHS[d];
-        }
-    }
-
-    function add(uint256[5] memory a, uint256[5] memory b) public pure returns (uint256[5] memory r) {
-        uint256 carry;
-        for (uint256 i = 0; i < 5; i++) {
-            uint256 t = a[i] + b[i] + carry;
-            r[i] = t & MASK;
-            carry = t >> 64;
-        }
-    }
-
-    function mulSmall(uint256[5] memory a, uint256 m) public pure returns (uint256[5] memory r) {
-        uint256 carry;
-        for (uint256 i = 0; i < 5; i++) {
-            uint256 t = a[i] * m + carry;
-            r[i] = t & MASK;
-            carry = t >> 64;
-        }
-    }
-
-    function divSmall(uint256[5] memory a, uint256 d) public pure returns (uint256[5] memory q, uint256 rem) {
-        uint256 acc;
-        for (uint256 i = 5; i > 0; i--) {
-            uint256 cur = (acc << 64) | a[i - 1];
-            q[i - 1] = cur / d;
-            acc = cur % d;
-        }
-        rem = acc;
-    }
-
-    function binomial(uint256 n, uint256 k) public pure returns (uint256[5] memory r) {
-        r[0] = 1;
-        for (uint256 j = 1; j <= k; j++) {
-            r = mulSmall(r, n - k + j);
-            (r,) = divSmall(r, j);
         }
     }
 }

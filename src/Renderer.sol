@@ -22,7 +22,7 @@ contract Renderer {
         sk = abi.decode(ret, (bytes));
     }
 
-    function render() external view returns (string memory) {
+    function render() public view returns (string memory) {
         bytes memory grid = new bytes(SIZE);
         for (uint256 i = 0; i < SIZE; i++) {
             grid[i] = 0x20;
@@ -50,7 +50,7 @@ contract Renderer {
     }
 
     function image() public view returns (string memory) {
-        bytes memory canvas = bytes(this.render());
+        bytes memory canvas = bytes(render());
         uint256 stride = WIDTH + 1;
         string memory rows = "";
         for (uint256 y = 0; y < HEIGHT; y++) {
@@ -156,7 +156,7 @@ contract Renderer {
         "</html>";
 
     function animation() public view returns (string memory) {
-        string memory html = string.concat(HEAD, this.render(), TAIL);
+        string memory html = string.concat(HEAD, render(), TAIL);
         return string.concat("data:text/html;base64,", Base64.encode(bytes(html)));
     }
 
