@@ -4,7 +4,7 @@ pragma solidity ^0.8.37;
 import "../Monstrum.sol";
 
 contract ExitTax is Monstrum {
-    function exitTax(uint256 bps) public payable returns (uint256) {
-        return msg.value * bps / 10000;
+    function exitTax(uint256 amount, uint256 bps) public pure returns (uint256) {
+        return amount * bps / 10000;
     }
 }

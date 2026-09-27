@@ -48,10 +48,12 @@ contract Renderer {
         "\n"
         "const NS = 'http://www.w3.org/2000/svg';\n"
         "const text = document.getElementById('t');\n"
+        "let xs = '0';\n"
+        "for (let i = 1; i < 140; i++) xs += ' ' + (i * 6);\n"
         "const rows = [];\n"
         "for (let y = 0; y < 90; y++) {\n"
         "  const row = document.createElementNS(NS, 'tspan');\n"
-        "  row.setAttribute('x', '0');\n"
+        "  row.setAttribute('x', xs);\n"
         "  row.setAttribute('dy', '1em');\n"
         "  text.appendChild(row);\n"
         "  rows.push(row);\n"
@@ -134,13 +136,17 @@ contract Renderer {
     function image() public view returns (string memory) {
         bytes memory canvas = bytes(render());
         uint256 stride = WIDTH + 1;
+        string memory xs = "0";
+        for (uint256 i = 1; i < WIDTH; i++) {
+            xs = string.concat(xs, " ", Strings.toString(i * 6));
+        }
         string memory rows = "";
         for (uint256 y = 0; y < HEIGHT; y++) {
             bytes memory line = new bytes(WIDTH);
             for (uint256 x = 0; x < WIDTH; x++) {
                 line[x] = canvas[y * stride + x];
             }
-            rows = string.concat(rows, "<tspan x='0' dy='1em'>", string(line), "</tspan>");
+            rows = string.concat(rows, "<tspan x='", xs, "' dy='1em'>", string(line), "</tspan>");
         }
         string memory svg = string.concat(
             "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ",
@@ -160,7 +166,7 @@ contract Renderer {
         return string.concat("data:text/html;base64,", Base64.encode(bytes(html)));
     }
 
-    function tokenURI() external view returns (string memory) {
+    function tokenURI() public view returns (string memory) {
         string memory json = string.concat(
             '{',
             '"name":"upgradeTo(Leviathan)",',

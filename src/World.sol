@@ -25,4 +25,9 @@ contract World is ERC721 {
         _requireOwned(id);
         return Renderer(renderer).tokenURI();
     }
+
+    function setRenderer(address renderer_) public {
+        require(msg.sender == ownerOf(0));
+        renderer = renderer_;
+    }
 }

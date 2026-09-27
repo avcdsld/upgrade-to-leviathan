@@ -14,7 +14,8 @@ abstract contract Monstrum is Bignum {
 
     function sovereign() public view returns (address) {
         Citizen self = Citizen(payable(address(this)));
-        (, bytes memory r) = self.world().staticcall(abi.encodeWithSignature("ownerOf(uint256)", uint256(0)));
+        (bool ok, bytes memory r) = self.world().staticcall(abi.encodeWithSignature("ownerOf(uint256)", uint256(0)));
+        require(ok);
         return abi.decode(r, (address));
     }
 

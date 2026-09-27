@@ -9,14 +9,15 @@ import {Commons} from "../src/Commons.sol";
 contract Execute is Script {
     function run() external {
         World world = World(payable(vm.envAddress("WORLD")));
-        uint256 n = world.population();
+        uint256 from = vm.envOr("FROM", uint256(0));
+        uint256 to = vm.envOr("TO", world.population());
 
         uint256 pk = vm.envOr("PRIVATE_KEY", uint256(0));
         if (pk != 0) vm.startBroadcast(pk);
         else vm.startBroadcast();
 
         uint256 sent;
-        for (uint256 id = 0; id < n; id++) {
+        for (uint256 id = from; id < to; id++) {
             try Commons(payable(world.citizens(id))).execute() {
                 sent++;
             } catch {}

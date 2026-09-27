@@ -151,5 +151,15 @@ contract MonstrumTest is Test {
         assertEq(_impl(address(c)), d);
     }
 
+    // The renderer is not sealed: only the crown (token 0) may replace it.
+    function test_SetRenderer_onlyCrown() public {
+        address r2 = address(new Renderer(address(wc)));
+        vm.prank(address(0xBEEF));
+        vm.expectRevert();
+        wc.setRenderer(r2);
+        wc.setRenderer(r2);
+        assertEq(wc.renderer(), r2);
+    }
+
     receive() external payable {}
 }
