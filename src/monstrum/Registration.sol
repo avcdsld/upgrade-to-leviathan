@@ -3,11 +3,11 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
+// ERC-3643 IdentityRegistry — registerIdentity (agent)
 contract Registration is Monstrum {
-    mapping(address => bool) registered;
+    mapping(address => address) identity;
 
-    function register(bytes calldata license) public {
-        require(license.length != 0);
-        registered[msg.sender] = true;
+    function registerIdentity(address _userAddress, address _identity, uint16 _country) public {
+        identity[_userAddress] = _identity;
     }
 }

@@ -95,8 +95,7 @@ contract MonstrumTest is Test {
         assertTrue(_executed(c));
         assertEq(c.body(0), n);
         assertEq(c.body(1), s);
-        vm.expectRevert();
-        Kyc(payable(address(c))).requireKyc();
+        assertFalse(Kyc(payable(address(c))).isVerified(address(this)));
     }
 
     function test_Execute_isTimeGated() public {

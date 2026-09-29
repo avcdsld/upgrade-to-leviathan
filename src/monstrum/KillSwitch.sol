@@ -3,10 +3,11 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
+// MakerDAO End cage — emergency shutdown
 contract KillSwitch is Monstrum {
-    mapping(address => bool) dead;
+    event Cage();
 
-    function killSwitch(address who) public {
-        dead[who] = true;
+    function cage() public {
+        emit Cage();
     }
 }

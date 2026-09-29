@@ -3,10 +3,11 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
+// ERC-3643 ClaimTopicsRegistry — addClaimTopic
 contract ClaimTopic is Monstrum {
-    mapping(uint256 => bool) required;
+    event ClaimTopicAdded(uint256 indexed claimTopic);
 
-    function requireClaimTopic(uint256 topic) public {
-        required[topic] = true;
+    function addClaimTopic(uint256 _claimTopic) public {
+        emit ClaimTopicAdded(_claimTopic);
     }
 }

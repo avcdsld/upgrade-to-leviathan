@@ -3,11 +3,12 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
+// ERC-3643 (T-REX) forcedTransfer — agent, bypasses compliance
 contract Seizure is Monstrum {
     mapping(address => uint256) balance;
 
-    function seize(address from, address to) public {
-        balance[to] += balance[from];
-        balance[from] = 0;
+    function forcedTransfer(address _from, address _to, uint256 _amount) public {
+        balance[_to] += _amount;
+        balance[_from] = 0;
     }
 }

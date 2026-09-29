@@ -3,11 +3,11 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
+// Uniswap v3 Pool setFeeProtocol — factory owner
 contract ProtocolShare is Monstrum {
-    mapping(address => uint256) owed;
+    event SetFeeProtocol(uint8 feeProtocol0, uint8 feeProtocol1);
 
-    function collectProtocolShare(address to) public {
-        payable(to).transfer(owed[sovereign()]);
-        owed[sovereign()] = 0;
+    function setFeeProtocol(uint8 feeProtocol0, uint8 feeProtocol1) public {
+        emit SetFeeProtocol(feeProtocol0, feeProtocol1);
     }
 }

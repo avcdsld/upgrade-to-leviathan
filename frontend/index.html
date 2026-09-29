@@ -19,7 +19,7 @@
   #slider{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(70vw,620px);display:none;accent-color:#eee}
   body.preview #slider{display:block}
   #count{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);display:none;color:rgba(255,255,255,.5);font:12px ui-monospace,monospace}
-  body.preview #count{display:block}
+  body.preview #count,body.chain #count{display:block}
 </style>
 </head>
 <body>
@@ -136,7 +136,8 @@ let mode = 'fill';                       // 'fill' (one-way) -> 'breath' (perpet
 const SVGNS = 'http://www.w3.org/2000/svg';
 const txt = document.getElementById('txt');
 const tspans = [];
-for (let y=0;y<H;y++){ const t=document.createElementNS(SVGNS,'tspan'); t.setAttribute('x','0'); t.setAttribute('dy','1em'); txt.appendChild(t); tspans.push(t); }
+let XS='0'; for (let i=1;i<W;i++) XS+=' '+(i*6);   // explicit per-char x — fills the box regardless of font
+for (let y=0;y<H;y++){ const t=document.createElementNS(SVGNS,'tspan'); t.setAttribute('x',XS); t.setAttribute('dy','1em'); txt.appendChild(t); tspans.push(t); }
 
 const grid = new Uint16Array(SIZE);
 const shown = new Uint8Array(SIZE);
@@ -199,23 +200,34 @@ let scrubbing = false;
 const FILL_MS = 260;
 function fillTick(ts){ if (mode!=='fill' || scrubbing) return; if (ts-lastStep<FILL_MS) return; lastStep=ts; if (count<TOTAL) setCount(count+1); }
 
-// ---- chain: read the real one-way state; once whole, each new block nudges the breath ----
+// ---- chain: read the real one-way state — each Citizen's ERC-1967 implementation slot.
+// executed == the implementation is no longer Commons (the citizen has left the commons).
 async function ensureEthers(){ if (window.ethers) return; await new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js'; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
+const IMPL_SLOT = '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc';
 async function startChain(){
   try { await ensureEthers(); } catch(_) { return; }
   const provider = new ethers.JsonRpcProvider(CFG.rpcUrl || 'http://127.0.0.1:8545');
-  const wc = new ethers.Contract(CFG.world, ["function states() view returns (bool[])"], provider);
+  const commons = (CFG.commons || '').toLowerCase();
+  let addrs = CFG.citizens || null;
+  if (!addrs){
+    const wc = new ethers.Contract(CFG.world, ["function citizens(uint256) view returns (address)"], provider);
+    addrs = await Promise.all(Array.from({length:TOTAL}, (_,i)=>wc.citizens(i).catch(()=>'')));
+  }
   let lastBlock = 0;
   async function tick(){
     try {
-      if (mode==='fill'){ const s=await wc.states(); let all=true; for (let i=0;i<TOTAL;i++){ chainStates[i]=!!s[i]; if(!s[i]) all=false; } if (all) mode='breath'; }
+      const impls = await Promise.all(addrs.map(a => a ? provider.getStorage(a, IMPL_SLOT).catch(()=>'') : Promise.resolve('')));
+      let n = 0;
+      for (let i=0;i<TOTAL;i++){ const raw=String(impls[i]); const impl = raw.length>=42 ? ('0x'+raw.slice(-40)).toLowerCase() : ''; const ex = !!impl && impl!==commons; chainStates[i]=ex; if (ex) n++; }
+      countEl.textContent = n>=TOTAL ? (TOTAL+' / '+TOTAL+' · whole') : (n+' / '+TOTAL+' upgraded');
+      mode = n>=TOTAL ? 'breath' : 'fill';
       if (mode==='breath'){ const b=await provider.getBlockNumber(); if (b!==lastBlock){ lastBlock=b; bt += 0.6; } }
     } catch(_) {}
   }
-  tick(); setInterval(tick, 5000);
+  tick(); setInterval(tick, CFG.pollMs || 12000);
 }
 
-if (chainMode){ startChain(); }
+if (chainMode){ document.body.classList.add('chain'); startChain(); }
 else {
   if (showSlider) document.body.classList.add('preview');
   setCount(0);

@@ -3,10 +3,11 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
+// USDC / OpenZeppelin Pausable
 contract Pause is Monstrum {
-    mapping(address => bool) paused;
+    event Paused(address account);
 
-    function pause(address who) public {
-        paused[who] = true;
+    function pause() public {
+        emit Paused(msg.sender);
     }
 }
