@@ -3,7 +3,9 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-// Tether USDT 0xdAC17F958D2ee523a2206206994597C13D831ec7
+// Without having done anything wrong, he was arrested one fine morning. — Kafka, The Trial
+
+// Tether
 contract Blacklist is Monstrum {
     mapping(address => bool) isBlackListed;
 

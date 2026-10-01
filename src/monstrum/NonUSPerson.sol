@@ -3,10 +3,12 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
+// I was a stranger, and ye took me not in. — Matthew 25:43
+
 contract NonUSPerson is Monstrum {
-    mapping(address => bool) usPerson;
+    mapping(address => bytes2) country;
 
     function requireNotUSPerson() public view {
-        require(!usPerson[msg.sender]);
+        require(country[msg.sender] != bytes2("US"));
     }
 }

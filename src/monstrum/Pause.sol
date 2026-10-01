@@ -3,7 +3,9 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-// USDC / OpenZeppelin Pausable
+// that Mortall God, to which we owe our peace and defence. — Hobbes, Leviathan
+
+// OpenZeppelin
 contract Pause is Monstrum {
     event Paused(address account);
 

@@ -3,10 +3,13 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-contract Invitation is Monstrum {
-    mapping(address => bool) member;
+// Friend, how camest thou in hither? — Matthew 22:12
 
-    function requireInvitedBy(address sponsor) public view {
-        require(member[sponsor]);
+contract Invitation is Monstrum {
+    mapping(address => address) invitedBy;
+
+    function requireInvitedBy(address sponsor) public {
+        require(invitedBy[msg.sender] == address(0) && sponsor != msg.sender);
+        invitedBy[msg.sender] = sponsor;
     }
 }

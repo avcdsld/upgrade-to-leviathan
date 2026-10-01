@@ -3,10 +3,12 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
+// The very hairs of your head are all numbered. — Matthew 10:30
+
 contract Watchlist is Monstrum {
-    mapping(address => bool) watched;
+    mapping(address => uint256) observations;
 
     function watchlist(address who) public {
-        watched[who] = true;
+        observations[who]++;
     }
 }

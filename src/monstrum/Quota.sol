@@ -3,11 +3,13 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-contract Quota is Monstrum {
-    mapping(address => uint256) remaining;
+// Ye shall not minish ought from your daily task of bricks. — Exodus 5:19
 
-    function quota(address who, uint256 amount) public {
-        require(remaining[who] >= amount);
-        remaining[who] -= amount;
+contract Quota is Monstrum {
+    mapping(address => uint256) used;
+
+    function quota(address who, uint256 amount, uint256 max) public {
+        require(used[who] + amount <= max);
+        used[who] += amount;
     }
 }

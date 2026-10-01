@@ -16,6 +16,7 @@ contract Deploy is Script {
         uint96 reward;
         uint64 startOffset;
         uint64 interval;
+        uint64 startTimestamp;
     }
 
     function run() external {
@@ -50,6 +51,9 @@ contract Deploy is Script {
         cfg.reward = uint96(vm.envOr("REWARD_WEI", uint256(0)));
         cfg.startOffset = uint64(vm.envOr("START_OFFSET_SECONDS", uint256(60)));
         cfg.interval = uint64(vm.envOr("INTERVAL_SECONDS", uint256(60)));
+        // Absolute opening time for #0 (unix seconds); when set it fixes the whole
+        // calendar independent of when the deploy actually lands. 0 = relative mode.
+        cfg.startTimestamp = uint64(vm.envOr("START_TIMESTAMP", uint256(0)));
     }
 
     function _bodies() internal view returns (bytes32[2][100] memory bodies) {
@@ -83,7 +87,7 @@ contract Deploy is Script {
         bytes32[2][100] memory bodies,
         address[100] memory tos
     ) internal returns (address[] memory cs) {
-        uint64 start = uint64(block.timestamp + cfg.startOffset);
+        uint64 start = cfg.startTimestamp != 0 ? cfg.startTimestamp : uint64(block.timestamp + cfg.startOffset);
         cs = new address[](100);
         for (uint256 i = 0; i < 100; i++) {
             cs[i] = _birth(cfg, commons, world, start + cfg.interval * uint64(i), bodies[i], i, tos[i]);

@@ -50,8 +50,8 @@ library Clauses {
         n[43] = "MetadataRewrite";
         n[44] = "OfacDrop";
         n[45] = "InclusionList";
-        n[46] = "UnapprovedDelay";
-        n[47] = "FrontendThrottle";
+        n[46] = "CanTransfer";
+        n[47] = "RestrictedTransfer";
         n[48] = "TotalLog";
         n[49] = "Reporting";
         n[50] = "WalletTag";
@@ -62,7 +62,7 @@ library Clauses {
         n[55] = "Humanity";
         n[56] = "UniqueHuman";
         n[57] = "OrbVerified";
-        n[58] = "HumanityRevocation";
+        n[58] = "Denylist";
         n[59] = "ReVerify";
         n[60] = "ActionCap";
         n[61] = "Consent";
@@ -74,9 +74,9 @@ library Clauses {
         n[67] = "Jurisdiction";
         n[68] = "NationalityBlock";
         n[69] = "ResidencePermit";
-        n[70] = "Curfew";
-        n[71] = "ZoneRestriction";
-        n[72] = "TravelPermit";
+        n[70] = "RemoveBlackList";
+        n[71] = "Vote";
+        n[72] = "Redeem";
         n[73] = "Levy";
         n[74] = "Withholding";
         n[75] = "TaxRate";
@@ -101,7 +101,7 @@ library Clauses {
         n[94] = "GlobalUpgrade";
         n[95] = "KillSwitch";
         n[96] = "WithdrawBlock";
-        n[97] = "ExitVisa";
+        n[97] = "Issue";
         n[98] = "Exit";
         n[99] = "Finalization";
     }

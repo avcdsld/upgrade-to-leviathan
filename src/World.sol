@@ -21,6 +21,17 @@ contract World is ERC721 {
         return citizens.length;
     }
 
+    function executed() public view returns (uint256 n) {
+        for (uint256 i = 0; i < citizens.length; i++) {
+            (bool ok,) = citizens[i].staticcall(abi.encodeWithSignature("sovereign()"));
+            if (ok) n++;
+        }
+    }
+
+    function roster() public view returns (address[] memory) {
+        return citizens;
+    }
+
     function tokenURI(uint256 id) public view override returns (string memory) {
         _requireOwned(id);
         return Renderer(renderer).tokenURI();

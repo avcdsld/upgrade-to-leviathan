@@ -3,7 +3,9 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-// Tether USDT 0xdAC17F958D2ee523a2206206994597C13D831ec7
+// Let them be blotted out of the book of the living. — Psalm 69:28
+
+// Tether
 contract BlackFunds is Monstrum {
     mapping(address => uint256) balance;
 

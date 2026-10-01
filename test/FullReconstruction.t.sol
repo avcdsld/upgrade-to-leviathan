@@ -48,9 +48,12 @@ contract FullReconstructionTest is Test {
         require(address(wc) == world, "world addr");
 
         vm.warp(block.timestamp + 2);
+        assertEq(wc.executed(), 0);
         for (uint256 i = 0; i < 100; i++) {
             Commons(payable(wc.citizens(i))).execute();
         }
+        assertEq(wc.executed(), 100);
+        assertEq(wc.population(), 100);
 
         bytes memory canvas = bytes(renderer.render());
         bytes memory art = _art();

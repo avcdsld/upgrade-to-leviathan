@@ -3,10 +3,12 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
+// The stranger shall be as one born among you. — Leviticus 19:34
+
 contract ResidencePermit is Monstrum {
-    mapping(address => bool) resident;
+    mapping(address => uint256) validUntil;
 
     function requireResidencePermit() public view {
-        require(resident[msg.sender]);
+        require(validUntil[msg.sender] >= block.timestamp);
     }
 }

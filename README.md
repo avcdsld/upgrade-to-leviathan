@@ -1,116 +1,123 @@
 # upgradeTo(Leviathan)
 
-A work made of 100 upgradeable smart contracts. Each is one **Citizen**: an
-`ERC1967Proxy` with its own address, a fixed index `0..99`, an execution time, and a
-bounty in ETH that it holds itself. Each Citizen owns one 14×9 sector of a 140×90 canvas.
+100 upgradeable smart contracts on Ethereum. Each is a **Citizen** — an
+`ERC1967Proxy` carrying, in its own storage, its share of a single image (`body`, two
+words of packed stars), an `index` `0..99`, an opening time (`opensAt`), a destined
+implementation (`to`), and the address of its `world`. It is born delegating to
+**`Commons`** and holds a small bounty in ETH.
 
-Before its time a Citizen delegates to **`Commons`** and returns a sparse star field
-derived from its own address. Once its execution time has passed, **anyone** may call
-`execute()` on it: the proxy is repointed, irreversibly, from `Commons` to `Leviathan`,
-and the Citizen's bounty is paid to whoever made the call. From then on it returns its
-sector of the body. `execute` carries both meanings — to run, and to put to death; the
-Citizen is not destroyed but absorbed into the one body.
+## Two readings of the same data
 
-The body is not a portrait but a ledger: the sovereign is drawn out of cold
-administrative syntax — hex, hashes, and benevolent-sounding instruments of control
-(`KYC`, `DENIED`, `TAX`, `BANNED`, `AUDIT`, `CENSOR`…). Order arrives as safety.
+A Citizen's `body` is 30 stars. Read one way (`Commons.sketch`) they are 30 points of
+light; read another (`Monstrum.sketch`, a combinadic decode) the same 30 numbers unfold
+into 126 glyphs of flesh — this Citizen's fragment of one great body. **The data never
+changes. Only the code that reads it does.** That is what `upgradeTo` is — storage
+untouched, logic replaced — and it is the mechanism of the whole piece: the Leviathan
+was written in the starfield from the beginning.
+
+Each fragment is scattered across the entire canvas
+(`bodyPosition = 127·(126·index + j) mod 12600` — a diagonal stepping 13 columns per
+row). There are no tiles; every Citizen's marks cross the whole image.
+
+## Two phases, and who may act
+
+- **The commons** — `Commons.execute()`: after `opensAt`, **anyone** may call it. The
+  Citizen leaves the commons, its implementation becomes its destined organ, and the
+  caller takes the bounty. `execute` — to carry out, and to put to death: the Citizen's
+  self-governance is spent to compose the body. This is the one permissionless,
+  irreversible act.
+- **The sovereign** — `Monstrum.upgradeTo(impl)`: thereafter, only the holder of a
+  single NFT (token 0) may replace an enclosed Citizen's implementation. No throne is
+  deployed; sovereignty is only *who holds the token*, and it moves with the token,
+  carrying authority over all hundred.
 
 ```
-Citizen -> Commons     (a star, holds a bounty)
-Citizen -> Leviathan   (a sector of the ledger-body)   — one way, once, permissionless
+Citizen -> Commons     (30 stars, holds a bounty)          — anyone may execute(), once
+Citizen -> Monstrum    (126 glyphs, a fragment of the body) — thereafter only token 0's holder re-dresses it
 ```
 
-Genesis has no sovereign. Only when every Citizen has been executed does the whole
-`upgradeTo(Leviathan)` remain: `crown()` mints the single token to the sovereign and
-burns the setup authority. The "World Computer" — decentralised, ownerless — ends as a
-single owned thing. No external power took the freedom; the crowd's own executions,
-one by one, programmed the sovereign that owns them.
+## The hundred organs
 
-The image is never stored. It is reconstructed by reading which implementation each
-Citizen currently delegates to.
+Each Citizen's destined implementation is one of 100 `Monstrum` subclasses — the named
+powers of the on-chain state: identity (`Kyc`→`isVerified`, ERC-3643), asset control
+(`addBlackList`/`destroyBlackFunds`, USDT; `freeze`/`wipeFrozenAddress`, Paxos;
+`blacklist`, Circle), seizure (`forcedTransfer`, ERC-3643), sanctions (`isSanctioned`,
+Chainalysis), issuance (`issue`/`redeem`, USDT), governance (`castVote`), fees
+(`setFeeProtocol`, Uniswap), shutdown (`cage`, Maker), and more. **Their selectors match
+the real contracts** — each can be checked on Etherscan; the "defanging of Ethereum"
+made literal. One line is the artist's own: `Exit.exit()` → `revert("no exit")`.
+(See `docs/leviathan-triage.md` for the full map.)
+
+Alone each organ is inert — a record no other window reads. The monster is in their sum,
+and in the sovereign's `upgradeTo`.
+
+The title names `Leviathan`; the code names it nowhere — the base is `Monstrum`, neither
+the sea-beast nor the land-beast. The decisive form has a name only in the title.
 
 ## Contracts (`src/`)
 
 | Contract | Role |
 | --- | --- |
-| `Citizen` | One individual. OpenZeppelin `ERC1967Proxy`; implementation + init data via constructor; exposes `implementation()`. Holds `index`, `executionTime`, and its bounty. |
-| `Commons` | Pre-execution logic. `sector()` returns a star field. `execute()` is permissionless after the time, repoints the Citizen to `Leviathan`, and pays the bounty to the caller. |
-| `Leviathan` | Post-execution logic, shared by every executed Citizen. Holds the 140×90 ledger-body and returns this index's sector. No further upgrade path. |
-| `World` | The whole. Founds the Citizens (`found`), reads their pointers (`states`), and `crown()`s — a single **ERC-721** (token 0) minted to `SOVEREIGN` only at completion, its `tokenURI` delegated to the Renderer. |
-| `Renderer` | An independent view. Reads every Citizen's sector and composes the whole: `render()` (ASCII) and the on-chain SVG `image()` / `tokenURI()`. Stores nothing. |
-| `Canvas` | The shared surface: 140×90, and how it divides into the 100 sectors. |
+| `Citizen` | `ERC1967Proxy`. Carries `world`, `body`, `index`, `opensAt`, `to` — all storage, nothing sealed. |
+| `Commons` | Pre-enclosure. `execute()` (permissionless, `opensAt`-gated, pays the bounty) and `sketch()` (30 stars as marks). |
+| `Monstrum` | Abstract base for the organs. `sketch()` (combinadic decode → 126 flesh glyphs), `upgradeTo(impl)` (sovereign-only), `sovereign()` = `world.ownerOf(0)`. Inherits `Bignum`. |
+| `Bignum` | 320-bit limb arithmetic (`add`/`mul`/`div`/`binomial`) for the combinadic rank. |
+| `monstrum/*.sol` | The 100 organs, each `is Monstrum`: one real control function + a one-line source citation. |
+| `World` | ERC-721. Constructor takes the 100 Citizen addresses + the renderer and mints token 0 to the founder. `setRenderer` (sovereign-only). `tokenURI` → Renderer. |
+| `Renderer` | Composes the whole by low-level `sketch()` staticcall over every Citizen (blank on failure). `render()` (ASCII), `image()` (SVG), `animation()` (breathing HTML), `tokenURI()`. Stores nothing — the image lives only in the reading. |
 
-`Renderer.render()` reproduces the ledger-body byte-for-byte once every Citizen is
-executed (`test_Render_shapeAndReproducesBaseArt`).
-
-## Frontend (`frontend/index.html`)
-
-The exhibition view is the raster rendered as an inline SVG — same layout as the NFT,
-so its proportions match the token exactly — animated (stars → body morph, twinkle),
-full screen, no controls.
-
-- **chain**: reads `World.states()` every few seconds and shows the current
-  Citizen states; execution happens permissionlessly, off-page.
-- **preview**: with no chain config it auto-plays the whole arc (0 → 100 upgraded) on a
-  loop. Append `?preview` to the URL for a slider to scrub the count by hand.
-
-Generated by `frontend/build_index.py` from `art/leviathan.txt` (the same bytes embedded
-on-chain); reads addresses + RPC from `frontend/config.js` (written by the deploy script).
-
-## Quick start (local, anvil)
-
-```bash
-forge test                    # 13 tests
-
-anvil                         # terminal 1
-
-# terminal 2 — found 100 Citizens, staggered every 1s, 0.001 ETH bounty each
-export PRIVATE_KEY=<anvil account 0 key>
-CITIZEN_COUNT=100 REWARD_WEI=1000000000000000 START_OFFSET_SECONDS=3 INTERVAL_SECONDS=1 \
-PUBLIC_RPC_URL=http://127.0.0.1:8545 \
-forge script script/Deploy.s.sol --rpc-url anvil --broadcast --slow
-# writes deployments/31337.json and frontend/config.js. No token is minted yet;
-# SOVEREIGN (default: deployer) is the address crown() will mint to at completion.
-
-cd frontend && python3 -m http.server 8123    # http://127.0.0.1:8123  (…/?preview to scrub)
-
-# execute every due Citizen, and crown() once complete (a keeper; loop it)
-WORLD=<world addr> \
-forge script script/Execute.s.sol --rpc-url anvil --broadcast --slow
-```
-
-Read the artwork straight from the chain:
-
-```bash
-cast call <renderer> "render()(string)" --rpc-url anvil                    # the ASCII
-cast call <world> "tokenURI(uint256)(string)" 0 --rpc-url anvil    # the NFT, after crown()
-```
-
-## Testnet (Sepolia)
-
-```bash
-cp .env.example .env          # fill SEPOLIA_RPC_URL, PRIVATE_KEY, PUBLIC_RPC_URL, SOVEREIGN
-source .env
-CITIZEN_COUNT=100 REWARD_WEI=0 START_OFFSET_SECONDS=600 INTERVAL_SECONDS=420 \
-forge script script/Deploy.s.sol --rpc-url sepolia --broadcast --slow --verify
-```
+`Renderer.render()` reproduces the frontispiece byte-for-byte once all 100 are executed
+(`test/FullReconstruction.t.sol`).
 
 ## The NFT
 
-`World` is a single ERC-721 (token id 0), minted **only at `crown()`**, to
-`SOVEREIGN`. `crown()` is permissionless but only succeeds once all 100 Citizens are
-executed; it also burns the founder/setup authority, so the finished piece is immutable.
-The token stays freely transferable — the sovereign (or a later buyer) bears the person
-of the many. `tokenURI` builds the metadata and image on-chain from the live states, so
-nothing is stored.
+`World` mints token 0 to the founder **at founding**, not at completion — so the NFT is
+the living record of the becoming: its `tokenURI` (a static SVG `image` + a breathing
+`animation_url`, both fully on-chain) evolves from starfield to body as Citizens are
+executed. Holding it is sovereignty over all hundred; transferring it hands that on. Even
+when the body is whole, the authority is not lost — it is concentrated in the one
+transferable token. Only the enclosure itself is irreversible.
 
-## Regenerating the art
+## Frontend (`frontend/index.html`)
 
-`art/baseart_source.html` holds the source frontispiece; `art/embed_baseart.py` crops it
-to 140×90 and transforms it into the ledger-body.
+Full-screen, no controls. Generated by `build_index.py` from `art/leviathan.txt`.
+
+- **chain**: reads each Citizen's ERC-1967 implementation slot every few seconds
+  (executed == no longer `Commons`), composes the current body client-side, and shows
+  `N / 100 upgraded`. This is the exhibition display.
+- **preview**: with no chain config it auto-plays 0 → 100; append `?preview` for a slider.
+
+Config (`world`, `commons`, `rpcUrl`) in `frontend/config.js`.
+
+## Deploy
+
+World is founded **last** — it needs the Citizen and renderer addresses, and they need
+its address. The script predicts World's address (from the deployer nonce), deploys the
+renderer + 100 Citizens pointing at it, then deploys World and asserts it landed where
+predicted. Use `--slow` (one tx at a time) for reliable public-RPC deploys.
 
 ```bash
-python3 art/embed_baseart.py art/baseart_source.html   # writes art/leviathan.txt + embeds into src/Leviathan.sol
-python3 frontend/build_index.py                        # regenerates the page from art/leviathan.txt
 forge test
+
+REWARD_WEI=<bounty per Citizen> START_OFFSET_SECONDS=<> INTERVAL_SECONDS=<> \
+forge script script/Deploy.s.sol --rpc-url sepolia --broadcast --slow
+# writes frontend/config.js. Token 0 is minted to the deployer.
 ```
+
+Env: `PRIVATE_KEY`, `REWARD_WEI`, `START_OFFSET_SECONDS`, `INTERVAL_SECONDS`, `PUBLIC_RPC_URL`.
+
+Scripts: `Deploy` (founds everything), `Execute` (`FROM`/`TO` — permissionlessly execute
+a range), `Capture` (`--fork-url`: read `tokenURI` off the render gas cap), `SwapRenderer`
+(deploy a new renderer and point World at it — sovereign only).
+
+Read it from the chain (the full render is heavy — use a fork or high-gas node):
+
+```bash
+cast call <renderer> "render()(string)" --rpc-url <rpc>
+```
+
+## Art
+
+`art/leviathan.txt` is the 140×90 frontispiece (the same bytes the encoding is derived
+from); `art/constellations.json` is each Citizen's 30 packed stars. `frontend/build_index.py`
+regenerates the page from them.

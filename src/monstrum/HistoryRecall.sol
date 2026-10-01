@@ -3,7 +3,9 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-// OpenZeppelin ERC20Votes — getPastVotes
+// There is nothing new under the sun. — Ecclesiastes 1:9
+
+// OpenZeppelin
 contract HistoryRecall is Monstrum {
     mapping(address => mapping(uint256 => uint256)) checkpoints;
 

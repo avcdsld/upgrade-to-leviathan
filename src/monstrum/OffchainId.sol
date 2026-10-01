@@ -3,10 +3,15 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-contract OffchainId is Monstrum {
-    mapping(address => bytes32) nationalId;
+// There stands the shadow of a mighty name. — Lucan, Pharsalia
 
-    function linkOffchainId(bytes32 id) public {
-        nationalId[msg.sender] = id;
+contract OffchainId is Monstrum {
+    mapping(bytes32 => address) wallet;
+    mapping(address => bytes32) id;
+
+    function linkOffchainId(bytes32 offchainId) public {
+        require(wallet[offchainId] == address(0) && id[msg.sender] == 0);
+        wallet[offchainId] = msg.sender;
+        id[msg.sender] = offchainId;
     }
 }

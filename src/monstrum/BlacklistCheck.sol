@@ -3,6 +3,8 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
+// Am I my brother's keeper? — Genesis 4:9
+
 contract BlacklistCheck is Monstrum {
     mapping(address => bool) blacklisted;
 

@@ -3,10 +3,13 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
+// No man cometh unto the Father, but by me. — John 14:6
+
+// ERC-2771
 contract ApprovedRelay is Monstrum {
-    mapping(address => bool) relay;
+    mapping(address => bool) trustedForwarder;
 
     function requireApprovedRelay() public view {
-        require(relay[tx.origin]);
+        require(trustedForwarder[msg.sender]);
     }
 }

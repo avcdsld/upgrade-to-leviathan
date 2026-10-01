@@ -3,12 +3,14 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-contract Humanity is Monstrum {
-    mapping(uint256 => bool) used;
+// Let us make man in our image. — Genesis 1:26
 
-    function requireHuman(uint256 nullifier, bytes calldata proof) public {
-        require(proof.length != 0);
-        require(!used[nullifier]);
-        used[nullifier] = true;
+// Worldcoin
+contract Humanity is Monstrum {
+    mapping(uint256 => bool) nullifierHashes;
+
+    function requireHuman(uint256 root, uint256 nullifierHash, uint256[8] calldata proof) public {
+        require(!nullifierHashes[nullifierHash]);
+        nullifierHashes[nullifierHash] = true;
     }
 }

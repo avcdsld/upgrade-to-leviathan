@@ -3,6 +3,8 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
+// The books were opened. — Revelation 20:12
+
 contract TotalLog is Monstrum {
     event Logged(address who, bytes payload);
 

@@ -3,10 +3,13 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-contract OfacDrop is Monstrum {
-    mapping(address => bool) sanctioned;
+// His name shall be blotted out. — Deuteronomy 9:14
 
-    function dropIfOfac(bytes calldata) public view {
-        require(!sanctioned[msg.sender]);
+// OFAC SDN
+contract OfacDrop is Monstrum {
+    mapping(address => bool) sdn;
+
+    function dropIfOfac() public view {
+        require(!sdn[msg.sender]);
     }
 }

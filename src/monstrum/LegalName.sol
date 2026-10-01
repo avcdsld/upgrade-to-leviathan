@@ -3,10 +3,13 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
+// What's in a name? — Shakespeare, Romeo and Juliet
+
+// ENS
 contract LegalName is Monstrum {
-    mapping(address => string) name;
+    mapping(address => bytes32) node;
 
     function requireLegalName() public view {
-        require(bytes(name[msg.sender]).length != 0);
+        require(node[msg.sender] != 0);
     }
 }

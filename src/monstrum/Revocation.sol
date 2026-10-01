@@ -3,10 +3,12 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
+// I never knew you: depart from me. — Matthew 7:23
+
 contract Revocation is Monstrum {
-    mapping(address => bool) verified;
+    mapping(address => uint256) revokedAt;
 
     function revokeVerification(address who) public {
-        verified[who] = false;
+        revokedAt[who] = block.timestamp;
     }
 }

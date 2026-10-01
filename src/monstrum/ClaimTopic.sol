@@ -3,7 +3,9 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-// ERC-3643 ClaimTopicsRegistry — addClaimTopic
+// In the mouth of two or three witnesses. — Deuteronomy 19:15
+
+// ERC-3643
 contract ClaimTopic is Monstrum {
     event ClaimTopicAdded(uint256 indexed claimTopic);
 

@@ -3,10 +3,13 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
+// I am a stranger and a sojourner with you. — Genesis 23:4
+
+// Quadrata
 contract Residence is Monstrum {
-    mapping(address => string) residence;
+    mapping(address => bytes2) residency;
 
     function requireResidence() public view {
-        require(bytes(residence[msg.sender]).length != 0);
+        require(residency[msg.sender] != 0);
     }
 }

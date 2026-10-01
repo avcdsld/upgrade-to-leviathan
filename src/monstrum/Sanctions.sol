@@ -3,7 +3,9 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-// Chainalysis sanctions oracle 0x40C57923924B5c5c5455c48D93317139ADDaC8fb
+// It is not necessary to accept everything as true, one must only accept it as necessary. — Kafka, The Trial
+
+// Chainalysis
 contract Sanctions is Monstrum {
     mapping(address => bool) sanctioned;
 

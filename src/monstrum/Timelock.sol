@@ -3,11 +3,18 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-contract Timelock is Monstrum {
-    mapping(address => uint256) unlockAt;
+// Mine hour is not yet come. — John 2:4
 
-    function timelock(uint256 delay) public {
-        if (unlockAt[msg.sender] == 0) unlockAt[msg.sender] = block.timestamp + delay;
-        require(block.timestamp >= unlockAt[msg.sender]);
+// OpenZeppelin
+contract Timelock is Monstrum {
+    mapping(bytes32 => uint256) readyAt;
+
+    function schedule(bytes32 id, uint256 delay) public {
+        require(readyAt[id] == 0);
+        readyAt[id] = block.timestamp + delay;
+    }
+
+    function execute(bytes32 id) public view {
+        require(readyAt[id] != 0 && block.timestamp >= readyAt[id]);
     }
 }

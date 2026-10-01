@@ -78,6 +78,8 @@ contract Renderer {
         "      if (r > 1 && dim > 0.02) {\n"
         "        const step = (dim * 5 * (0.3 + 1.2 * hash(p))) | 0;\n"
         "        grid[p] = GLYPHS[r - step > 1 ? r - step : 1];\n"
+        "      } else if (c === 46) {\n"
+        "        grid[p] = Math.sin(clock * 0.3 + hash(p) * 6.2832) > 0.9 ? 32 : 46;\n"
         "      } else {\n"
         "        grid[p] = c;\n"
         "      }\n"

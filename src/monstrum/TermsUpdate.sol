@@ -3,6 +3,8 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
+// Ye have heard that it was said, but I say unto you. — Matthew 5:21
+
 contract TermsUpdate is Monstrum {
     mapping(address => bytes32) terms;
 

@@ -3,10 +3,12 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
+// I met a traveller from an antique land. — Shelley, Ozymandias
+
 contract Passport is Monstrum {
-    mapping(address => string) number;
+    mapping(address => bytes32) passportHash;
 
     function requirePassportNumber() public view {
-        require(bytes(number[msg.sender]).length != 0);
+        require(passportHash[msg.sender] != 0);
     }
 }

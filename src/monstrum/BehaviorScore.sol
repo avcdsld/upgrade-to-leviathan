@@ -3,10 +3,12 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-contract BehaviorScore is Monstrum {
-    mapping(address => uint256) score;
+// Weighed in the balances, and found wanting. — Daniel 5:27
 
-    function scoreBehavior(address who) public {
-        score[who] += 1;
+contract BehaviorScore is Monstrum {
+    mapping(address => int256) score;
+
+    function scoreBehavior(address who, int256 delta) public {
+        score[who] += delta;
     }
 }

@@ -3,6 +3,8 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
+// I have called thee by thy name; thou art mine. — Isaiah 43:1
+
 contract NameLinking is Monstrum {
     mapping(bytes32 => address[]) wallets;
 

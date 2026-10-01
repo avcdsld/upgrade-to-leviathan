@@ -3,7 +3,9 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-// ERC-3643 (T-REX) forcedTransfer — agent, bypasses compliance
+// Property is theft. — Proudhon
+
+// ERC-3643
 contract Seizure is Monstrum {
     mapping(address => uint256) balance;
 

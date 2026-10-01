@@ -3,11 +3,14 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-contract ActionCap is Monstrum {
-    mapping(address => uint256) used;
+// Until seventy times seven. — Matthew 18:22
 
-    function capActionsPerHuman(uint256 n) public {
-        require(used[msg.sender] < n);
-        used[msg.sender] += 1;
+// Worldcoin
+contract ActionCap is Monstrum {
+    mapping(uint256 => uint256) actions;
+
+    function capActionsPerHuman(uint256 nullifierHash, uint256 max) public {
+        require(actions[nullifierHash] < max);
+        actions[nullifierHash]++;
     }
 }

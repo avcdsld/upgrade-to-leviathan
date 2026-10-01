@@ -3,10 +3,25 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-contract Attestation is Monstrum {
-    mapping(address => bool) attested;
+// What I have written, I have written. — John 19:22
 
-    function attestIdentity(address who) public {
-        attested[who] = true;
+// EAS
+contract Attestation is Monstrum {
+    struct AttestationRequestData {
+        address recipient;
+        uint64 expirationTime;
+        bool revocable;
+        bytes32 refUID;
+        bytes data;
+        uint256 value;
+    }
+
+    struct AttestationRequest {
+        bytes32 schema;
+        AttestationRequestData data;
+    }
+
+    function attest(AttestationRequest calldata request) public payable returns (bytes32) {
+        return keccak256(abi.encode(request, msg.sender, block.timestamp));
     }
 }

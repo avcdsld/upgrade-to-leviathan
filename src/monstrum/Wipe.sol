@@ -3,7 +3,9 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-// Paxos USDP 0x8E870D67F660D95d5be530380D0eC0bd388289E1
+// There is no remembrance of former things. — Ecclesiastes 1:11
+
+// Paxos
 contract Wipe is Monstrum {
     mapping(address => uint256) balance;
 

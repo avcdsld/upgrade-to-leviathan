@@ -3,7 +3,9 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-// ERC-3643 IdentityRegistry — isVerified (KYC = claim topic 1)
+// I know thee who thou art. — Luke 4:34
+
+// ERC-3643
 contract Kyc is Monstrum {
     mapping(address => bool) verified;
 

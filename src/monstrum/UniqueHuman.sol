@@ -3,11 +3,14 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-contract UniqueHuman is Monstrum {
-    mapping(address => bool) counted;
+// I am that I am. — Exodus 3:14
 
-    function requireUniqueHuman() public {
-        require(!counted[msg.sender]);
-        counted[msg.sender] = true;
+// Worldcoin
+contract UniqueHuman is Monstrum {
+    mapping(uint256 => address) claimedBy;
+
+    function requireUniqueHuman(uint256 nullifierHash) public {
+        require(claimedBy[nullifierHash] == address(0));
+        claimedBy[nullifierHash] = msg.sender;
     }
 }

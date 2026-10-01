@@ -102,8 +102,9 @@ for (let i=0;i<TOTAL;i++) phi[i]=Math.random()*6.2832;
 // its two readings — leaning to flesh, easing toward its stars and back. It never
 // empties a cell (no holes); a breathing cell only lightens by a glyph or two.
 const EASE = 0.12, OMEGA = 0.5, AMP = 0.26, BLEND = 0.5;
-let bt = 0;
+let bt = 0, ct = 0;
 function frame(){
+  ct += 0.016;
   if (mode === 'fill'){ for (let i=0;i<TOTAL;i++) target[i] = chainStates[i]?1:0; }
   else { bt += 0.016; for (let i=0;i<TOTAL;i++) target[i] = 1 - AMP*(0.5 - 0.5*Math.cos(bt*OMEGA + BLEND*phi[i])); }
   for (let i=0;i<TOTAL;i++) reveal[i] += (target[i]-reveal[i])*EASE;
@@ -116,7 +117,7 @@ function frame(){
       if (r > .001){ for (let j=0;j<PER;j++){ const p=bodyPos(i,j); if (r > h01(p)){ grid[p]=bodyChar(p).charCodeAt(0); shown[p]=1; } } }
       if (r < .999){ const b=i*30; for (let m=0;m<30;m++){ const p=STARS[b+m]; if (starN[p]<255) starN[p]++; } }
     }
-    for (let p=0;p<SIZE;p++){ if (!shown[p]){ const c=starN[p]; if (c) grid[p]=COLL[c>3?3:c-1]; } }
+    for (let p=0;p<SIZE;p++){ if (!shown[p]){ const c=starN[p]; if (c) grid[p] = Math.sin(ct*0.3 + h01(p)*6.2832) > 0.9 ? SP : COLL[c>3?3:c-1]; } }
   } else {
     for (let i=0;i<TOTAL;i++){
       const dim = 1 - reveal[i];

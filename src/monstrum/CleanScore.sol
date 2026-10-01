@@ -3,10 +3,12 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-contract CleanScore is Monstrum {
-    mapping(address => uint8) score;
+// Blessed are the pure in heart. — Matthew 5:8
 
-    function requireCleanScore(uint8 min) public view {
+contract CleanScore is Monstrum {
+    mapping(address => int256) score;
+
+    function requireCleanScore(int256 min) public view {
         require(score[msg.sender] >= min);
     }
 }

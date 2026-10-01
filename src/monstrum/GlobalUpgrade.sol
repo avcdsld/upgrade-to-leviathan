@@ -3,7 +3,9 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-// Tether USDT 0xdAC17F958D2ee523a2206206994597C13D831ec7
+// The Papacy is the Ghost of the deceased Roman Empire. — Hobbes, Leviathan
+
+// Tether
 contract GlobalUpgrade is Monstrum {
     event Deprecate(address newAddress);
 

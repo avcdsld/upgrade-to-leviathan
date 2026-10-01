@@ -3,10 +3,12 @@ pragma solidity ^0.8.37;
 
 import "../Monstrum.sol";
 
-contract LicenseSuspension is Monstrum {
-    mapping(address => bool) licensed;
+// This night thy soul shall be required of thee. — Luke 12:20
 
-    function suspendLicense(address who) public {
-        licensed[who] = false;
+contract LicenseSuspension is Monstrum {
+    mapping(address => uint256) suspendedUntil;
+
+    function suspendLicense(address who, uint64 until) public {
+        suspendedUntil[who] = until;
     }
 }
