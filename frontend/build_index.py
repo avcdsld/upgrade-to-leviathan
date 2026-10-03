@@ -155,23 +155,45 @@ async function ensureEthers(){ if (window.ethers) return; await new Promise((res
 const IMPL_SLOT = '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc';
 async function startChain(){
   try { await ensureEthers(); } catch(_) { return; }
-  const provider = new ethers.JsonRpcProvider(CFG.rpcUrl || 'http://127.0.0.1:8545');
+  // Several keyless public RPCs; rotate to the next whenever one errors out.
+  const RPCS = (CFG.rpcUrls && CFG.rpcUrls.length) ? CFG.rpcUrls : [
+    'https://ethereum-rpc.publicnode.com',
+    'https://eth.llamarpc.com',
+    'https://cloudflare-eth.com',
+    'https://eth.drpc.org',
+    'https://1rpc.io/eth',
+    'https://eth-mainnet.public.blastapi.io'
+  ];
+  const providers = RPCS.map(u => new ethers.JsonRpcProvider(u));
+  let ri = 0;
   const commons = (CFG.commons || '').toLowerCase();
   let addrs = CFG.citizens || null;
   if (!addrs){
-    const wc = new ethers.Contract(CFG.world, ["function citizens(uint256) view returns (address)"], provider);
-    addrs = await Promise.all(Array.from({length:TOTAL}, (_,i)=>wc.citizens(i).catch(()=>'')));
+    for (let k=0;k<providers.length && !addrs;k++){
+      const p = providers[(ri+k)%providers.length];
+      try {
+        const wc = new ethers.Contract(CFG.world, ["function roster() view returns (address[])"], p);
+        const r = await wc.roster(); addrs = r.map(a=>a.toLowerCase()); ri=(ri+k)%providers.length;
+      } catch(_) {}
+    }
   }
+  if (!addrs) return;
   let lastBlock = 0;
   async function tick(){
+    const p = providers[ri];
     try {
-      const impls = await Promise.all(addrs.map(a => a ? provider.getStorage(a, IMPL_SLOT).catch(()=>'') : Promise.resolve('')));
+      const impls = await Promise.all(addrs.map(a => a ? p.getStorage(a, IMPL_SLOT).catch(()=>null) : Promise.resolve(null)));
+      if (impls.every(x => x===null)) { ri=(ri+1)%providers.length; return; }  // provider down → rotate
       let n = 0;
-      for (let i=0;i<TOTAL;i++){ const raw=String(impls[i]); const impl = raw.length>=42 ? ('0x'+raw.slice(-40)).toLowerCase() : ''; const ex = !!impl && impl!==commons; chainStates[i]=ex; if (ex) n++; }
-      countEl.textContent = n>=TOTAL ? (TOTAL+' / '+TOTAL+' · whole') : (n+' / '+TOTAL+' upgraded');
+      for (let i=0;i<TOTAL;i++){
+        if (impls[i]==null){ if (chainStates[i]) n++; continue; }  // keep prior state on a dropped read
+        const raw=String(impls[i]); const impl = raw.length>=42 ? ('0x'+raw.slice(-40)).toLowerCase() : '';
+        const ex = !!impl && impl!==commons; chainStates[i]=ex; if (ex) n++;
+      }
+      countEl.textContent = n>=TOTAL ? (TOTAL+' / '+TOTAL+' · whole') : (n+' / '+TOTAL+' executed');
       mode = n>=TOTAL ? 'breath' : 'fill';
-      if (mode==='breath'){ const b=await provider.getBlockNumber(); if (b!==lastBlock){ lastBlock=b; bt += 0.6; } }
-    } catch(_) {}
+      if (mode==='breath'){ try { const b=await p.getBlockNumber(); if (b!==lastBlock){ lastBlock=b; bt += 0.6; } } catch(_){} }
+    } catch(_) { ri=(ri+1)%providers.length; }  // this RPC errored → next tick uses the next one
   }
   tick(); setInterval(tick, CFG.pollMs || 12000);
 }
