@@ -43,9 +43,10 @@ powers of the on-chain state: identity (`Kyc`→`isVerified`, ERC-3643), asset c
 (`addBlackList`/`destroyBlackFunds`, USDT; `freeze`/`wipeFrozenAddress`, Paxos;
 `blacklist`, Circle), seizure (`forcedTransfer`, ERC-3643), sanctions (`isSanctioned`,
 Chainalysis), issuance (`issue`/`redeem`, USDT), governance (`castVote`), fees
-(`setFeeProtocol`, Uniswap), shutdown (`cage`, Maker), and more. **Their selectors match
-the real contracts** — each can be checked on Etherscan; the "defanging of Ethereum"
-made literal. One line is the artist's own: `Exit.exit()` → `revert("no exit")`.
+(`setFeeProtocol`, Uniswap), shutdown (`cage`, Maker), and more — the "defanging of
+Ethereum" made literal. Some carry the exact signatures of real contracts and can be
+checked on Etherscan; others name powers that exist only off-chain, or not yet. See
+[`docs/organs.md`](docs/organs.md).
 
 Alone each organ is inert — a record no other window reads. The monster is in their sum,
 and in the sovereign's `upgradeTo`.
