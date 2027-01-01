@@ -46,7 +46,6 @@ Chainalysis), issuance (`issue`/`redeem`, USDT), governance (`castVote`), fees
 (`setFeeProtocol`, Uniswap), shutdown (`cage`, Maker), and more. **Their selectors match
 the real contracts** — each can be checked on Etherscan; the "defanging of Ethereum"
 made literal. One line is the artist's own: `Exit.exit()` → `revert("no exit")`.
-(See `docs/leviathan-triage.md` for the full map.)
 
 Alone each organ is inert — a record no other window reads. The monster is in their sum,
 and in the sovereign's `upgradeTo`.
