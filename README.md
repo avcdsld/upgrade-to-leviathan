@@ -62,7 +62,7 @@ the sea-beast nor the land-beast. The decisive form has a name only in the title
 | `Commons` | Pre-enclosure. `execute()` (permissionless, `opensAt`-gated, pays the bounty) and `sketch()` (30 stars as marks). |
 | `Monstrum` | Abstract base for the organs. `sketch()` (combinadic decode → 126 flesh glyphs), `upgradeTo(impl)` (sovereign-only), `sovereign()` = `world.ownerOf(0)`. Inherits `Bignum`. |
 | `Bignum` | 320-bit limb arithmetic (`add`/`mul`/`div`/`binomial`) for the combinadic rank. |
-| `monstrum/*.sol` | The 100 organs, each `is Monstrum`: one real control function + a one-line source citation. |
+| `monstrum/*.sol` | The 100 organs, each `is Monstrum`: a small control function under a one-line epigraph, with its source where there is one. |
 | `World` | ERC-721. Constructor takes the 100 Citizen addresses + the renderer and mints token 0 to the founder. `setRenderer` (sovereign-only). `tokenURI` → Renderer. |
 | `Renderer` | Composes the whole by low-level `sketch()` staticcall over every Citizen (blank on failure). `render()` (ASCII), `image()` (SVG), `animation()` (breathing HTML), `tokenURI()`. Stores nothing — the image lives only in the reading. |
 
